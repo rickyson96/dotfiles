@@ -120,6 +120,43 @@
     (kill-new result)
     (message result)))
 
+(defun ra/url-encode-string (string)
+  "URL encode STRING.
+
+This function's main purpose is to remind me of encoding url in emacs is called `url-hexify-string'.
+
+`url-encode-url' is for sanitizing url, not encoding the whole content into query param.
+It works most of the time, but sometime, you want to encode stuff that's a valid url, you can't.
+
+Example:
+ (url-encode-url \"test@example.com\") => \"test@example.com\"
+ (url-hexify-string \"test@example.com\") => \"test%40example.com\"
+"
+  (interactive (list (if (use-region-p)
+                        (buffer-substring-no-properties (use-region-beginning) (use-region-end))
+                      (read-string "String to encode: "))))
+  (let ((encoded (url-hexify-string string)))
+    (if (use-region-p)
+        (progn
+          (delete-region (use-region-beginning) (use-region-end))
+          (insert encoded))
+      (kill-new encoded)
+      (message "Encoded: %s" encoded))))
+
+(defun ra/url-decode-string (string)
+  "URL encode STRING.
+
+This function's main purpose is to remind me of encoding url in emacs is called `url-unhex-string'."
+  (interactive (list (if (use-region-p)
+                        (buffer-substring-no-properties (use-region-beginning) (use-region-end))
+                      (read-string "String to dncode: "))))
+  (let ((encoded (url-unhex-string string)))
+    (if (use-region-p)
+        (progn
+          (delete-region (use-region-beginning) (use-region-end))
+          (insert encoded))
+      (kill-new encoded)
+      (message "Encoded: %s" encoded))))
 
 
 (provide '+toolbox)

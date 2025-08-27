@@ -43,10 +43,28 @@
 (elpaca lsp-tailwindcss
   (setopt lsp-tailwindcss-add-on-mode t
           lsp-tailwindcss-skip-config-check t
-          lsp-tailwindcss-major-modes '(vue-ts-mode))
+          lsp-tailwindcss-major-modes '(vue-ts-mode jtsx-tsx-mode typescript-tsx-mode))
   ;; (with-eval-after-load 'lsp
   ;;   (add-to-list 'lsp-language-id-configuration `(,(rx ".vue" eol) . "")))
   )
+
+(defun ra/px-to-rem (px)
+  "Convert PX to REM."
+  (interactive "nPX: ")
+  (let ((rem (/ px 16.0)))
+    (when (called-interactively-p)
+      (kill-new (format "%.2f" rem))
+      (message "%dpx = %.2frem" px rem))
+    (format "%.2f" rem)))
+
+(defun ra/px-to-tailwind-spacing (px)
+  "Convert PX to tailwind spacing number."
+  (interactive "nPX: ")
+  (let ((tw-num (/ px 4.0)))
+    (when (called-interactively-p)
+      (kill-new (format "%.2f" tw-num))
+      (message "%dpx = %.2f" px tw-num))
+    (format "%.2f" tw-num)))
 
 (provide '+lang-web)
 ;;; +lang-web.el ends here

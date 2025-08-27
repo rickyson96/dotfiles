@@ -34,6 +34,12 @@ emacs-lisp-mode
 
 org-mode
 
+(nsrc & "#+NAME: " p n "#+begin_src " p n r n "#+end_src"
+ :post (org-edit-src-code))
+
+
+org-mode :when verb-mode
+
 (verb-part "Content-Type: multipart/form-data; boundary={{(verb-boundary)}}" n
 "{{(verb-part \"file\" \"file1.txt\")}}" n
 "Content-Type: text/plain" n
@@ -46,8 +52,8 @@ org-mode
 "{{(verb-part)}}^" n
 )
 
-(nsrc & "#+NAME: " p n "#+begin_src " p n r n "#+end_src"
- :post (org-edit-src-code))
+(var "{{(verb-var " (p "var") ")}}" q)
+(vel  "{{" (p "fn") "}}" q)
 
 
 markdown-mode
@@ -120,8 +126,57 @@ go-mode go-ts-mode
 (exhttp (t exhs) n> (t exhb))
 
 
-yaml-ts-mode
-(str (p "name") ":" n> "  type: string" q)
+yaml-ts-mode :when (string-match-p (rx (0+ nonl) "openapi.yaml" eos) (buffer-file-name))
+(path (p "/path/to/url") ":" n
+      "    " (p "get")":" n
+      "      description: " (p "description") n
+      "      operationId: " (p "methodName" methodName) n
+      "      tags:" n
+      "        - " (p "tag") n
+      "      parameters:" n
+      "        - name: " n
+      "          in: path" n
+      "          description: " n
+      "          required: " n
+      "          schema:" n
+      "            type: string" n
+      "      requestBody:" n
+      "        $ref: '#/components/requestBodies/" methodName "Request'" n
+      "      responses:" n
+      "        200:" n
+      "          $ref: '#/components/responses/" methodName "Response'" n
+      "        400:" n
+      "          $ref: '#/components/responses/Error400Response'" n
+      "        401:" n
+      "          $ref: '#/components/responses/Error401Response'" n
+      "        409:" n
+      "          $ref: '#/components/responses/Error409Response'" n
+      "        500:" n
+      "          $ref: '#/components/responses/Error500Response'" q)
+(ref "$ref: '#/components/" (p "ref") "'" q)
+(body (p "BodyName" name) ":" n
+      "      description: " (p "description") n
+      "      content:" n
+      "        application/json:" n
+      "          schema:" n
+      "            $ref: '#/components/schemas/" name "'" q)
+(schema (p "SchemaName" name) ":" n
+        "      type: object" n
+        "      properties:" n
+        "        " (p "propertyName") ":" n
+        "          type: string" n
+        "          description: " (p "description") n
+        "      required:" n
+        "        - " (p "propertyName") q)
+(object "type: object" n>
+        "properties:" n>
+        "required:" q)
+(str (p "name") ":" n>
+     "  type: string" n>
+     "description: " (p "description") q)
+(number (p "name") ":" n>
+        "  type: number"
+        "  description: " (p "description") q)
 
 
 sh-mode

@@ -26,8 +26,8 @@
 (horizontal-scroll-bar-mode -1)
 
 (setopt use-default-font-for-symbols nil
-        face-font-rescale-alist '(("-cdac$" . 1.3)
-                                  ("Sarasa" . 1.2)))
+        face-font-rescale-alist '(("-cdac$" . 1.1)
+                                  ("Sarasa" . 1.3)))
 
 ;; Test fonts
 ;; aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -38,8 +38,8 @@
 ;; ああああああああああああああああああああああああああああああああああああああああ
 ;; 가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가가
 ;; aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-;; ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●
-;; ○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○
+;; ●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●●
+;; ○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○○
 ;; ────────────────────────────────────────────────────────────────────────────────
 ;; ││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││││
 ;; ├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├├
@@ -52,7 +52,7 @@
 
 (defun ra/set-font (&optional frame)
   "Set font configurations. FRAME determine the frame to set the font"
-  (set-face-font 'default "monospace-11" frame)
+  (set-face-font 'default "monospace-10" frame)
   ;; (set-fontset-font "fontset-default" 'unicode (font-spec :family "monospace") frame 'prepend)
   ;; (dolist (charset '(kana han cjk-misc hangul kanbun bopomofo))
   ;;    (set-fontset-font "fontset-default" charset
@@ -61,6 +61,20 @@
   )
 
 (ra/set-font)
+
+;; Big font mode, inspired by https://github.com/doomemacs/doomemacs/blob/master/lisp/lib/fonts.el#L163
+(define-minor-mode ra/big-font-mode
+  "Toggle big font mode."
+  :init-value nil
+  :global t
+  :lighter " BIG"
+  (if ra/big-font-mode
+      (progn
+        (set-face-attribute 'default nil :height 120)
+        (set-face-attribute 'fixed-pitch nil :height 120))
+    (progn
+      (set-face-attribute 'default nil :height 100)
+      (set-face-attribute 'fixed-pitch nil :height 100))))
 
 (add-hook 'after-make-frame-functions #'ra/set-font)
 
@@ -116,7 +130,9 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
       (custom-set-faces `(header-line ((,c ( :family "monospace"
                                              :box ( :line-width 4
                                                     :color ,bg-dim
-                                                    :style nil))))))))
+                                                    :style nil))))))
+      (custom-set-faces `(mc/cursor-bar-face ((,c ( :height 1
+                                                    :background ,(face-attribute 'cursor :background))))))))
 
   (add-hook 'ef-themes-post-load-hook #'ra/ef-themes-overrides)
   (add-hook 'csv-mode-hook #'ra/ef-themes-overrides)
@@ -275,6 +291,8 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
 
 (elpaca emojify)
 (elpaca emojify-logos)
+
+(elpaca prism)
 
 (provide '+ui)
 ;;; +ui.el ends here

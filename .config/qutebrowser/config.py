@@ -215,7 +215,7 @@ c.content.javascript.clipboard = "access"
 c.content.blocking.method = "both"
 
 c.fonts.default_family = "IosevraRelaxedNerdFont"
-c.fonts.default_size = "11pt"
+c.fonts.default_size = "10pt"
 
 c.fonts.web.family.standard = "IosevraAileRelaxedNerdFont"
 c.fonts.web.family.fixed = "IosevraRelaxedNerdFont"

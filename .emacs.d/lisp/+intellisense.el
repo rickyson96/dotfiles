@@ -29,7 +29,8 @@
           corfu-cycle t
           corfu-popupinfo-delay (cons nil 0.3)))
 
-(elpaca cape)
+(elpaca cape
+  (add-hook 'completion-at-point-functions #'cape-dabbrev 50))
 
 (elpaca nerd-icons-corfu
   (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
@@ -112,8 +113,12 @@
 (elpaca consult-lsp)
 
 (with-eval-after-load 'eglot
+  (setopt eglot-autoshutdown t
+          eglot-stay-out-of '(flymake))
   (add-hook 'eglot-managed-mode-hook #'ra/tempel-setup-capf)
   (add-hook 'eglot-managed-mode-hook #'ra/tiny-setup-capf)
+  (add-hook 'eglot-managed-mode-hook (##progn (add-hook 'flymake-diagnostic-functions #'eglot-flymake-backend nil t)
+                                              (flymake-mode 1)))
   (set-face-attribute 'eglot-highlight-symbol-face nil :underline t))
 
 (elpaca (eglot-booster :host github :repo "jdtsmith/eglot-booster")
@@ -163,16 +168,18 @@
   (with-eval-after-load 'apheleia-formatters
     (mapc (lambda (x)
             (add-to-list 'apheleia-formatters x))
-          '((eslint . ("apheleia-npx" "eslint" "--fix" file))
+          '((eslint . ("apheleia-npx" "eslint" "--fix" "--stdin"))
             (eslintd . ("eslint_d" "--fix-to-stdout" "--stdin" "--stdin-filename" filepath))
             (lsp-format . apheleia-lsp-formatter)
             (lsp-organize . apheleia-lsp-organize-import-formatter)
             (pyflakes . apheleia-pyflakes)))
+    (setf (alist-get 'gofumpt apheleia-formatters) '("gofumpt" "-extra"))
 
-    (setf (alist-get 'typescript-ts-mode apheleia-mode-alist) '(eslint prettier-typescript))
-    (setf (alist-get 'tsx-ts-mode apheleia-mode-alist) '(eslint prettier-typescript))
+    (setf (alist-get 'typescript-ts-mode apheleia-mode-alist) '(eslintd prettier-typescript))
+    (setf (alist-get 'tsx-ts-mode apheleia-mode-alist) '(eslintd prettier-typescript))
     (setf (alist-get 'python-ts-mode apheleia-mode-alist) '(pyflakes black isort))
-    (setf (alist-get 'go-ts-mode apheleia-mode-alist) '(gofumpt goimports))))
+    (setf (alist-get 'go-ts-mode apheleia-mode-alist) '(gofumpt goimports))
+    (setf (alist-get 'jsonian-mode apheleia-mode-alist) '(yq-json))))
 
 (elpaca tempel
   (defun ra/tempel-setup-capf ()
@@ -237,7 +244,10 @@ with IMENU-PATTERN"
   (defun ra/tiny-setup-capf ()
     "Setup capf to try tiny first "
     (add-hook 'completion-at-point-functions #'tiny-expand -90 t))
-  (ra/tiny-setup-capf))
+  (ra/tiny-setup-capf)
+  (add-hook 'conf-mode-hook #'ra/tiny-setup-capf)
+  (add-hook 'prog-mode-hook #'ra/tiny-setup-capf)
+  (add-hook 'text-mode-hook #'ra/tiny-setup-capf))
 
 (elpaca sideline
   (setopt sideline-order-left 'up
@@ -252,19 +262,26 @@ with IMENU-PATTERN"
 (setopt sideline-backends-left '(sideline-lsp))
 (setopt sideline-backends-right '(sideline-flymake sideline-load-cost))
 
-(defmacro ra/compile-multi-parse-package-json (runner)
-  "Parse package.json file and format it to use with `compile-multi-config'."
-  `(##seq-map (##cons (format "%s:%s" ,runner (symbol-name (car %)))
-                      (format "%s run %s" ,runner (car %)))
-              (let-alist (json-read-file "package.json") .scripts)))
+(defun ra/compile-multi-parse-package-json (runner &optional name)
+  "Parse package.json file and format it to use with `compile-multi-config'.
+This tries to find pnpm workspaces and parses the package.json file."
+  (-flatten (seq-map (##if-let* ((_ (string-match (rx "pnpm -F " (group (1+ (not space)))) (cdr %)))
+                                 (match (match-string 1 (cdr %)))
+                                 (rem-namespace (replace-regexp-in-string (rx "@bss/") "" match))
+                                 (check-dir (file-name-concat "apps" rem-namespace))
+                                 (default-directory (file-name-concat default-directory check-dir)))
+                         (ra/compile-multi-parse-package-json runner rem-namespace)
+                       (cons (string-join (-flatten (list runner name (symbol-name (car %)))) ":")
+                             (format "%s%s %s" runner (if name (format " %s" name) "") (car %))))
+                     (let-alist (json-read-file "package.json") .scripts))))
 
 (elpaca compile-multi
   (setopt compile-multi-config `(((file-exists-p ".stowrc")
                                   ("stow:stow" . ("stow" ".")))
                                  ((seq-every-p #'file-exists-p '("package.json" "pnpm-lock.yaml"))
-                                  ,(ra/compile-multi-parse-package-json "pnpm"))
+                                  ,(##ra/compile-multi-parse-package-json "pnpm"))
                                  ((seq-every-p #'file-exists-p '("package.json" "package-lock.json"))
-                                  ,(ra/compile-multi-parse-package-json "npm"))))
+                                  ,(##ra/compile-multi-parse-package-json "npm run"))))
   (setopt compile-multi-default-directory (##project-root (project-current))
           compile-multi-annotate-limit 120))
 (elpaca consult-compile-multi

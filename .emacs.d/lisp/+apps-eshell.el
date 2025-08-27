@@ -40,7 +40,7 @@
         eshell-history-size 2048
         eshell-hist-ignoredups t)
 
-(with-eval-after-load 'consult
+(ra/with-eval-after-load-files '(consult eshell)
   (ra/keymap-set eshell-mode-map
     "C-r" #'consult-history))
 
@@ -79,25 +79,31 @@
 
 ;; Prompts
 
-(elpaca eshell-prompt-extras
-  (autoload 'epe-theme-multiline-with-status "eshell-prompt-extras")
-  ;; (with-eval-after-load 'esh-opt
-  ;;   (setopt eshell-highlight-prompt t
-  ;;           eshell-prompt-function 'epe-theme-multiline-with-status))
-  )
+;; (elpaca eshell-prompt-extras
+;;   (autoload 'epe-theme-multiline-with-status "eshell-prompt-extras")
+;;   ;; (with-eval-after-load 'esh-opt
+;;     ;; (setopt eshell-highlight-prompt t
+;;     ;;         eshell-prompt-function 'epe-theme-pipeline)
+;;     )
 
 (elpaca eshell-git-prompt
   (eshell-git-prompt-use-theme "multiline2")
   (ef-themes-with-colors
-    (mapc (lambda (x)
-            (set-face-attribute (car x) nil :foreground (cdr x)))
+    (mapc (##set-face-attribute (car %) nil :foreground (cdr %))
           `((eshell-git-prompt-multiline2-dir-face . ,fg-main)
             (eshell-git-prompt-multiline2-git-face . ,red)
             (eshell-git-prompt-multiline2-usr-face . ,blue)
             (eshell-git-prompt-multiline2-fail-face . ,red-warmer)
             (eshell-git-prompt-multiline2-host-face . ,green)
             (eshell-git-prompt-multiline2-command-face . ,magenta-cooler)
-            (eshell-git-prompt-multiline2-secondary-face . ,cyan-cooler)))))
+            (eshell-git-prompt-multiline2-secondary-face . ,cyan-cooler))))
+
+  (ef-themes-with-colors
+    (mapc (##set-face-attribute (car %) nil :foreground (cdr %))
+          `((eshell-git-prompt-multiline-secondary-face . ,fg-dim)
+            (eshell-git-prompt-multiline-sign-face . ,yellow)
+            (eshell-prompt . ,cyan)
+            (eshell-git-prompt-multiline-command-face . ,red)))))
 
 ;; Eshell meow integration
 (with-eval-after-load 'meow
@@ -169,15 +175,16 @@
 (defun ra/eshell-starship ()
   )
 
-;; Eshell alias
-(defun eshell/dired (&optional dir)
-  (dired (or dir default-directory)))
-(defalias 'eshell/d 'eshell/dired)
+(elpaca eshell-z
+  (with-eval-after-load 'eshell
+    (require 'eshell-z)))
+
+(require '+eshell-alias)
 
 ;; Mappings
 (with-eval-after-load 'eshell
-(keymap-unset 'eshell-command-map "C-w" t)
-(keymap-unset eshell-mode-map "C-w" t))
+  (keymap-unset 'eshell-command-map "C-w" t)
+  (keymap-unset eshell-mode-map "C-w" t))
 
 (provide '+apps-eshell)
 ;;; +apps-eshell.el ends here

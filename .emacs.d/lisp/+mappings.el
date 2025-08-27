@@ -162,10 +162,10 @@ project or not"
     (call-interactively cmd)))
 
 ;;;###autoload
-(defun ra/eshell-or-project-eshell ()
-  "Run `project-eshell' on project, else run `eshell'"
-  (interactive)
-  (ra/cmd-or-project-cmd #'eshell #'project-eshell))
+(defun ra/eshell-or-project-eshell (&optional p)
+  "Run `project-eshell' on project, else run `eshell'. Force `eshell' with \\[universal-argument]."
+  (interactive "P")
+  (ra/cmd-or-project-cmd #'eshell (if p #'eshell #'project-eshell)))
 
 ;;;###autoload
 (defun ra/find-file (&optional arg)

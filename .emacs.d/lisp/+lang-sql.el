@@ -34,6 +34,17 @@
                           (list "-d" sql-database)))))
     (sql-comint product params buffer)))
 
+(setopt sql-password-wallet 'password-store)
+
+;; TODO: Implement this function to retrieve the password from password-store
+(defun ra/sql-password-wallet (wallet product user server database port)
+  "Retrieve the password for SQL connections from password-store.
+
+This function is used to set the `sql-password-wallet' variable.
+See `sql-password-wallet' for more details."
+  (let ((host (file-name-concat product server database))
+        (port (or port "5432")))))
+
 (defun ra/sql-spanner-setup-history ()
   (setq-local sql-input-ring-file-name (file-truename "~/.cache/spanner/history.sql")
               sql-input-ring-separator ";\n"))
@@ -51,7 +62,14 @@
                                             :prompt-length 9
                                             :list-all "SHOW TABLES;"
                                             :list-table "SHOW COLUMNS FROM %s;"
-                                            :terminator ";")))
+                                            :terminator ";"))
+  (setopt sql-postgres-login-params `((user :default ,(user-login-name))
+                                      (database :default "postgres"
+                                                :completion ,(completion-table-dynamic
+                                                              (lambda (_) (sql-postgres-list-databases)))
+                                                :must-match confirm)
+                                      server
+                                      (port :default 5432))))
 (defun sql-spanner (&optional buffer)
   (interactive "P")
   (sql-product-interactive 'spanner buffer))

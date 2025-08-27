@@ -35,6 +35,12 @@
 (elpaca go-scratch)
 (elpaca go-playground)
 (ra/treesitter-setup go "https://github.com/tree-sitter/tree-sitter-go")
+(with-eval-after-load 'go-mode
+  (add-to-list 'auto-mode-alist `(,(rx ".go" eos) . go-ts-mode))
+  (add-to-list 'interpreter-mode-alist '("go" . go-ts-mode)))
+
+(add-to-list 'major-mode-remap-alist
+             '(go-mode . go-ts-mode))
 
 (add-hook 'go-ts-mode-hook #'eglot-ensure)
 (add-hook 'go-ts-mode-hook #'apheleia-mode)
@@ -145,14 +151,25 @@
 
 (ra/treesitter-setup json "https://github.com/tree-sitter/tree-sitter-json")
 (elpaca jsonian
-  (add-hook 'jsonian-mode-hook #'lsp-deferred)
+  ;; (add-hook 'jsonian-mode-hook #'lsp-deferred)
+  (add-hook 'jsonian-mode-hook #'eglot-ensure)
+
   (with-eval-after-load 'lsp
 	(add-to-list 'lsp-language-id-configuration '(jsonian-mode . "json"))
 	(add-to-list 'lsp-language-id-configuration '(jsonian-c-mode . "jsonc")))
+
   (with-eval-after-load 'markdown-mode
-    (add-to-list 'markdown-code-lang-modes '("json" . jsonian-mode))))
+    (add-to-list 'markdown-code-lang-modes '("json" . jsonian-mode)))
+
+  (with-eval-after-load 'jsonian
+    (define-advice jsonian-format-region (:before (&rest _) with-region-or-buffer)
+      "Run on buffer if region is not active"
+      (interactive (if (use-region-p)
+                       (list (region-beginning) (region-end) current-prefix-arg)
+                     (list (point-min) (point-max) current-prefix-arg))))))
 
 (elpaca (hjson :host github :repo "hjson/hjson-emacs" :main "hjson-mode.el"))
+(elpaca jsonnet-mode)
 
 (elpaca jq-mode
   (setopt jq-interactive-command "yq"
@@ -176,11 +193,23 @@
 (ra/treesitter-setup yaml "https://github.com/ikatyang/tree-sitter-yaml")
 (elpaca yaml-pro
   (autoload #'yaml-pro-ts-mode "yaml-pro" "" t)
-  (add-hook 'yaml-mode-hook #'yaml-pro-ts-mode)
-  (add-to-list 'auto-mode-alist `(,(rx (or ".yml" ".yaml") eos) . yaml-mode)))
+  (add-hook 'yaml-ts-mode-hook #'yaml-pro-ts-mode)
+  (add-to-list 'auto-mode-alist `(,(rx (or ".yml" ".yaml") eos) . yaml-ts-mode)))
 
-(add-hook 'yaml-mode-hook #'indent-bars-mode)
-(add-hook 'yaml-mode-hook #'lsp-deferred)
+(add-hook 'yaml-ts-mode-hook #'indent-bars-mode)
+(add-hook 'yaml-ts-mode-hook #'eglot-ensure)
+(with-eval-after-load 'eglot
+  (add-to-list 'eglot-server-programs
+               '(((yaml-ts-mode :language-id "yaml")) .
+                 ("yaml-language-server" "--stdio"
+                  :initializationOptions
+                  ( :yaml ( :hover t
+                            :completion t
+                            :validate t
+                            :customTags nil
+                            :maxItemsComputed 5000
+                            :schemaStore ( :enable t
+                                           :url "https://schemastore.org/api/json/catalog.json")))))))
 
 (elpaca dockerfile-mode)
 (elpaca docker-compose-mode)
@@ -265,7 +294,10 @@
 (elpaca systemd)
 
 (elpaca dotenv-mode
-  (add-to-list 'auto-mode-alist `(,(rx ".env" (? (or ".local")) eos) . dotenv-mode)))
+  (add-to-list 'auto-mode-alist `(,(rx ".env" (? (or ".local"
+                                                     ".test"))
+                                       eos)
+                                  . dotenv-mode)))
 
 (elpaca mermaid-mode)
 
@@ -284,7 +316,8 @@
   (add-to-list 'auto-mode-alist `(,(rx "caddy.conf" eos) . caddyfile-mode)))
 
 (elpaca terraform-mode
-  (add-hook 'terraform-mode-hook #'lsp-deferred)
+  ;; (add-hook 'terraform-mode-hook #'lsp-deferred)
+  (add-hook 'terraform-mode-hook #'eglot-ensure)
   (add-hook 'terraform-mode-hook #'apheleia-mode)
   (setq lsp-disabled-clients '(tfls)))
 (elpaca terraform-doc)

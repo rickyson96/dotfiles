@@ -53,6 +53,9 @@ password=$(printf '%s\n' "${password_files[@]}" | "$dmenu" "${dmenu_switches[@]}
 
 if [[ $cmd = "user" ]]; then
 	pw=$(basename "$password")
+	if [[ -n $copy ]]; then
+		wl-copy "$pw"
+	fi
 else
 	pw=$(pass "$cmd" ${copy:+"$copy"} "$password" | {
 		IFS= read -r pass

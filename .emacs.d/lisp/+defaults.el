@@ -52,7 +52,7 @@
         auto-revert-interval 1          ; NOTE: use 1 sec interval, might impact performance
         delete-by-moving-to-trash t)
 
-(load custom-file 'noerror 'nomessage)
+(add-to-list 'elpaca-after-init-hook (##load (custom-file) 'noerror 'nomessage))
 
 (fset 'yes-or-no-p 'y-or-n-p)
 
@@ -60,6 +60,7 @@
 (savehist-mode 1)
 (recentf-mode 1)
 (global-auto-revert-mode 1)
+(global-so-long-mode 1)
 (indent-tabs-mode 0)
 
 (elpaca dtrt-indent

@@ -25,6 +25,18 @@ pnpm = "latest"
 "go:mvdan.cc/gofumpt" = "latest"
 go = "latest"
 "npm:@anthropic-ai/claude-code" = "latest"
+"npm:@google/gemini-cli" = "latest"
+"go:github.com/google/go-jsonnet/cmd/jsonnet" = "latest"
+"go:github.com/google/go-jsonnet/cmd/jsonnet-lint" = "latest"
+"npm:yaml-language-server" = "latest"
+"go:golang.org/x/tools/cmd/goimports" = "latest"
+"go:github.com/fatih/gomodifytags" = "latest"
+"npm:@tailwindcss/language-server" = "latest"
+deno = "latest"
+yt-dlp = "latest"
+aws-vault = "latest"
 
 [settings]
 experimental = true
+fetch_remote_versions_timeout = "30s"
+idiomatic_version_file_enable_tools = ["go"]

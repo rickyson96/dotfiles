@@ -25,7 +25,7 @@
 ;;; Code:
 
 (elpaca (copilot :host github :repo "copilot-emacs/copilot.el")
-  (add-hook 'prog-mode-hook #'copilot-mode)
+  (add-hook 'prog-mode-hook (##ignore-errors (copilot-mode)))
   (setopt copilot-idle-delay 1)
   (with-eval-after-load 'copilot
     (ra/keymap-set copilot-completion-map
@@ -197,7 +197,7 @@ a old-string and a new-string, new-string will replace the old-string at the spe
                      :backend "Copilot"
                      :model 'claude-3.7-sonnet-thought
                      :system "You are an expert coding assistant. Your role is to provide high-quality code solutions, refactorings, and explanations."
-                     :tools `(mapcar (lambda (tool) (oref tool name)) gptel-tools))
+                     :tools (mapcar (lambda (tool) (oref tool name)) gptel-tools))
   (gptel-make-preset 'websearch
                      :description "A preset for quick web searches"
                      :backend "Copilot"
@@ -213,7 +213,7 @@ a old-string and a new-string, new-string will replace the old-string at the spe
 (elpaca (llm-tool-collection :host github :repo "skissue/llm-tool-collection")
   (with-eval-after-load 'gptel
     (require 'llm-tool-collection)
-    (mapcar (lambda (x) (add-to-list 'gptel-tools (apply #'gptel-make-tool x)))
+    (mapcar (##add-to-list 'gptel-tools (apply #'gptel-make-tool %))
           (llm-tool-collection-get-all))))
 
 ;; (elpaca (codeium :host github :repo "Exafunction/codeium.el")

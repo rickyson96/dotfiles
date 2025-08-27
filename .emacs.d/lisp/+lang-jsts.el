@@ -27,15 +27,34 @@
     (setq-local electric-pair-pairs (append electric-pair-pairs pairs))
     (setq-local electric-pair-text-pairs (append electric-pair-text-pairs pairs))))
 
-(add-to-list 'auto-mode-alist `(,(rx "." (or "j" "t") "s" eos) . typescript-ts-mode))
+(add-to-list 'auto-mode-alist `(,(rx "." (opt (or "m" "c")) (or "j" "t") "s" eos) . typescript-ts-mode))
 (dolist (actions '(apheleia-mode
                    ;; lsp-deferred
-                   indent-bars-mode
+                   eglot-ensure
                    ;; combobulate-mode
                    ;; ra/setup-extra-pair-typescript
-                   eglot-ensure
                    ))
   (add-hook 'typescript-ts-base-mode-hook actions))
+
+(elpaca jtsx
+  (add-hook 'elpaca-after-init-hook (##progn
+                                      (add-to-list 'auto-mode-alist `(,(rx ".tsx" eos) . jtsx-tsx-mode))
+                                      (add-to-list 'auto-mode-alist `(,(rx ".jsx" eos) . jtsx-jsx-mode))
+                                      (add-to-list 'auto-mode-alist `(,(rx ".ts" eos) . jtsx-typescript-mode))))
+
+  (setopt jtsx-enable-jsx-electric-closing-element t
+          jtsx-enable-jsx-element-tags-auto-sync t
+          jtsx-enable-all-syntax-highlighting-features t
+          jtsx-enable-electric-open-newline-between-jsx-element-tags t))
+
+(elpaca emmet-mode
+  (add-hook 'sgml-mode-hook #'emmet-mode)
+  (add-hook 'jtsx-tsx-mode-hook #'emmet-mode)
+
+  (with-eval-after-load 'emmet-mode
+    (add-to-list 'emmet-jsx-major-modes 'jtsx-tsx-mode))
+
+  (setopt emmet-self-closing-tag-style " /"))
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
@@ -43,15 +62,15 @@
                  ("typescript-language-server" "--stdio"
                   :initializationOptions
                   ( :preferences
-                    ( :importModuleSpecifierPreference "non-relative"
-                      :includeInlayEnumMemberValueHints t
-                      :includeInlayFunctionLikeReturnTypeHints t
-                      :includeInlayFunctionParameterTypeHints t
-                      :includeInlayParameterNameHints "literals" ; "none" | "literals" | "all"
-                      :includeInlayParameterNameHintsWhenArgumentMatchesName t
-                      :includeInlayPropertyDeclarationTypeHints t
-                      :includeInlayVariableTypeHints t
-                      :includeInlayVariableTypeHintsWhenTypeMatchesName t
+                    ( :importModuleSpecifierPreference "relative"
+                      :includeInlayEnumMemberValueHints nil
+                      :includeInlayFunctionLikeReturnTypeHints nil
+                      :includeInlayFunctionParameterTypeHints nil
+                      :includeInlayParameterNameHints "none" ; "none" | "literals" | "all"
+                      :includeInlayParameterNameHintsWhenArgumentMatchesName nil
+                      :includeInlayPropertyDeclarationTypeHints nil
+                      :includeInlayVariableTypeHints nil
+                      :includeInlayVariableTypeHintsWhenTypeMatchesName nil
                       :quotePreference "single"))))))
 
 (setopt lsp-clients-typescript-preferences '( :importModuleSpecifierPreference "relative")
@@ -101,12 +120,17 @@
               (and eslint
                    (or (derived-mode-p 'typescript-ts-base-mode)
                        (derived-mode-p 'tsx-ts-base-mode))))
-      (setq flymake-eslint-executable-name "eslint"
+      (setq flymake-eslint-executable-name eslint
             flymake-eslint-executable-args '("--cache"))
-      (flymake-eslint-enable))))
+      (flymake-eslint-enable)
+      (message "%s" flymake-diagnostic-functions)
+      (flymake-running-backends))))
 
 (elpaca flymake-eslint
   (add-hook 'eglot-managed-mode-hook #'ra/enable-flymake-eslint)
+  (add-hook 'lsp-diagnostics-mode-hook #'ra/enable-flymake-eslint)
+
+  (setopt flymake-eslint-prefer-json-diagnostics t)
 
   (defun ra/flymake-eslint_d-restart ()
     "Restart eslint_d and then run `flymake-start'"

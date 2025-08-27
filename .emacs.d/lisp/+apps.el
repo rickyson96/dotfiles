@@ -253,15 +253,23 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
     (insert (oref (verb-stored-response name) body))
     (jsonian-mode)))
 
+(defmacro ra/verb-persist-var (key value)
+  "Like `verb-var', but replace KEY with VALUE before returning the KEY, i.e.: use default and store."
+  (macroexp-progn
+   `((verb-set-var (symbol-name ',key) ,value)
+     (verb-var ,key))))
 
 (elpaca verb
   (setopt verb-json-use-mode 'jsonian-mode
           verb-auto-show-headers-buffer nil
-          verb-suppress-load-unsecure-prelude-warning t)
+          verb-suppress-load-unsecure-prelude-warning t
+          ;; NOTE: currently mostly working with json, so set the default to handling json
+          ;;       probably will need to move this to function and use it as dir-local or something
+          verb-default-content-type-handler `(,(##progn (jsonian-mode)
+                                                        (call-interactively #'jsonian-format-region))))
   (with-eval-after-load 'org
     (ra/keymap-set org-mode-map
       "C-c C-r" verb-command-map))
-  (add-hook 'verb-mode-hook (##require 'uuidgen))
 
   (with-eval-after-load 'mise
     (advice-add #'verb-send-request-on-point-other-window-stay :around #'mise-propagate-env)))
@@ -478,6 +486,8 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
   (setopt docker-command "podman"))
 
 (elpaca (ready-player :host github :repo "xenodium/ready-player")
+  (require 'ready-player)
+  (setopt ready-player-supported-video (delete "mpv" ready-player-supported-video))
   (ready-player-add-to-auto-mode-alist))
 
 (elpaca calfw-org)
@@ -545,6 +555,7 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
   (interactive)
   (linkmarks--setup)
   (org-capture nil "b"))
+
 (elpaca (linkmarks :host github :repo "dustinlacewell/linkmarks")
   (setopt linkmarks-file (file-name-concat org-directory "linkmarks.org"))
   (ra/keymap-set (current-global-map)
@@ -555,12 +566,12 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
   (setopt jiralib-url "https://banksampoerna.atlassian.net"
           jiralib-user "it.di2@banksampoerna.com"
           org-jira-custom-jqls
-          '((:jql "project IN (BSSD) AND assignee = 'Ricky Anderson' AND status NOT IN (DONE) AND Sprint != EMPTY order by priority, created DESC"
+          '((:jql "project IN (BSSD) AND assignee = 'Ricky Anderson' AND status NOT IN (DONE) AND Sprint = EMPTY order by priority, created DESC"
                   :limit 20
-                  :filename "bssd-sprint-assigned")
-            (:jql "project IN (BSSD) AND assignee = 'Ricky Anderson' AND status NOT IN (DONE) AND Sprint = EMPTY order by priority, created DESC"
+                  :filename "bssd-backlog-assigned")
+            (:jql "project IN (BSSD) AND assignee = 'Ricky Anderson' AND status NOT IN (DONE) AND Sprint != EMPTY order by priority, created DESC"
                   :limit 20
-                  :filename "bssd-backlog-assigned"))
+                  :filename "bssd-sprint-assigned"))
           org-jira-jira-status-to-org-keyword-alist '(("To Do" . "TODO")
                                                       ("Blocked" . "BLOCKED")
                                                       ("In Progress" . "IN-PROGRESS")

@@ -29,5 +29,15 @@
   (dired (or dir default-directory)))
 (defalias 'eshell/d 'eshell/dired)
 
+(defun eshell/cdp ()
+  "Eshell `cdp' alias to change directory to the project root"
+  (eshell/cd (project-root (project-current t))))
+
+(defun eshell/cdb ()
+  "Eshell `cdb' alias to change to MRU window's buffer's directory"
+  (eshell/cd (file-name-directory
+              (buffer-file-name
+               (window-buffer (get-mru-window))))))
+
 (provide '+eshell-alias)
 ;;; +eshell-alias.el ends here

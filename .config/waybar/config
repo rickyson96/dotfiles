@@ -179,7 +179,7 @@
             "default": ["", "", ""]
         },
         "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
-	    "on-click-middle": "pavucontrol"
+	    "on-click-middle": "/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=pwvucontrol com.saivert.pwvucontrol"
     },
     "pulseaudio/slider": {
         "min": 1,

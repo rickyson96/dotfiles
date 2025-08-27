@@ -74,6 +74,22 @@
 
 (elpaca s)
 (elpaca dash)
+(elpaca uuidgen
+  (autoload 'uuidgen "uuidgen")
+  (autoload 'uuidgen-4 "uuidgen")
+
+  (defun ra/insert-uuid ()
+    "insert uuid to buffer using `uuidgen'"
+    (interactive)
+    (insert (uuidgen-4))))
+
+(defmacro ra/with-eval-after-load-files (files &rest body)
+  "Run BODY after FILES are loaded."
+  ;; (declare (indent 1) (debug (form def-body)))
+  (if-let ((file (cadr files))) ; escape '(x x) on macro which translates to (quote ((x x))) to (x x)
+      `(with-eval-after-load ,(macroexp-quote (car file))
+         (ra/with-eval-after-load-files ,(macroexp-quote (cdr file)) ,@body))
+    (macroexp-progn body)))
 
 ;; we need to wait for `no-littering' to install so that further
 ;; installation can conform to the no-littering directories
@@ -152,7 +168,7 @@ Previous usage: (ra/cmd (foo 1 2))
 New usage: (ra/cmd-2 foo 1 2)
 "
   (declare (doc-string 1) (pure t) (side-effect-free t))
-  (let* ((orig (macroexpand-1 (macroexpand-1 `(## ,fn ,@body)))))
+  (let ((orig (macroexpand-1 (macroexpand-1 `(## ,fn ,@body)))))
     (nconc (butlast orig 1)
          (list '(interactive))
          (last orig))))
@@ -234,9 +250,29 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
   (global-treesit-fold-mode 1)
   (treesit-fold-line-comment-mode 1)
   (setopt treesit-fold-line-count-show t)
+
+  (with-eval-after-load 'treesit-fold
+    (add-to-list 'treesit-fold-range-alist '(jtsx-tsx-mode (export_clause . treesit-fold-range-seq)
+			                                               (statement_block . treesit-fold-range-seq)
+			                                               (object . treesit-fold-range-seq)
+			                                               (array . treesit-fold-range-seq)
+			                                               (comment . treesit-fold-range-c-like-comment)
+			                                               (class_body . treesit-fold-range-seq)
+			                                               (enum_body . treesit-fold-range-seq)
+			                                               (named_imports . treesit-fold-range-seq)
+			                                               (object_type . treesit-fold-range-seq))))
+
+  (define-advice jtsx-jsx-electric-closing-element (:around (fn &rest _) fix-sp-extra-close)
+    "Fix extra `>' caused by smartparens"
+    (when (and (= (prefix-numeric-value current-prefix-arg) 1)
+               (= (char-after) ?>)
+      (delete-forward-char 1)))
+    (funcall fn (prefix-numeric-value current-prefix-arg)))
+
   (ra/keymap-set (current-global-map)
     "M-z" nil
     "M-z z" #'treesit-fold-toggle
+    "M-z M-z" #'treesit-fold-toggle
     "M-z c" #'treesit-fold-close
     "M-z o" #'treesit-fold-open
     "M-z C" #'treesit-fold-close-all
@@ -662,23 +698,27 @@ first, and wrap it in `wrap-str'."
 (elpaca which-key
   (setopt which-key-show-early-on-C-h t
           which-key-idle-secondary-delay 0.01)
-  (which-key-mode 1))
+  (which-key-mode 0))
 
 (elpaca hydra)
 
+(defun ra/string-inflection-capital-kebab (str)
+  "FooBar => Foo-Bar"
+  (setq str ()))
 (elpaca string-inflection
   (with-eval-after-load 'embark
     (keymap-set embark-identifier-map "~" #'ra/transient-string-inflection))
   (require 'transient)
+
   (transient-define-prefix ra/transient-string-inflection ()
     "Transient menu for running string-inflection"
     ["String Inflection"
      [("s" "snake_case" string-inflection-underscore)
       ("k" "kebab-case" string-inflection-kebab-case)]
      [("p" "PascalCase" string-inflection-camelcase)
-      ("m" "mixedCase" string-inflection-lower-camelcase)]
-     [("u" "UPPER_CAMEL_CASE" string-inflection-upcase)
-      ("c" "Capital_Camel_Case" string-inflection-capital-underscore)]]))
+      ("c" "camelCase" string-inflection-lower-camelcase)]
+     [("u" "UPPER_SNAKE_CASE" string-inflection-upcase)
+      ("m" "Capital_Mix_Case" string-inflection-capital-underscore)]]))
 
 (elpaca move-text
   (defun indent-region-advice (&rest _)
@@ -725,13 +765,15 @@ first, and wrap it in `wrap-str'."
     (setq ra/multi-line-highlighting nil))
   (add-hook 'ra/keyboard-quit-hook #'multi-line-clear-highlights))
 
-(elpaca (envrc :host github :repo "purcell/envrc")
-  (setopt envrc-remote t)
-  (envrc-global-mode 1))
+;; (elpaca (envrc :host github :repo "purcell/envrc")
+;;   (setopt envrc-remote t)
+;;   (envrc-global-mode 1))
 
-(defun ra/mise-update-current-buffer ()
-  "Run `mise-update-buffer' on current buffer"
-  (interactive)
+(defun ra/mise-update-current-buffer (&optional cache)
+  "Run `mise-update-buffer' on current buffer. Use \\[universal-argument] to force update cache."
+  (interactive "P")
+  (when cache
+    (clrhash mise--cache))
   (mise-update-buffer (buffer-name (current-buffer))))
 
 (elpaca mise
@@ -793,29 +835,6 @@ first, and wrap it in `wrap-str'."
 
 (with-eval-after-load 'info
   (add-to-list 'Info-default-directory-list (file-truename "~/books")))
-
-(defun ra/get-jira-url (&optional write-to-buffer)
-  "Gobit: Copy formatted slack message to inform created MR"
-  (interactive "p")
-  (let* ((branch (magit-get-current-branch))
-         (jira-regex (rx (zero-or-more nonl) (group "CRYPTO-" (zero-or-more digit)) (zero-or-more nonl)))
-         (jira-issue-match (string-match jira-regex branch))
-         (jira-issue (match-string 1 branch))
-         (jira-link (format "https://stockbit.atlassian.net/browse/%s" jira-issue)))
-    (when write-to-buffer
-      (insert jira-link))
-    jira-link))
-
-(defun ra/bssd-copy-mr-message ()
-  "BSSD: Copy formatted slack message to inform created MR"
-  (interactive)
-  (if-let ((pr (or (forge-post-at-point)
-                   (forge-current-topic)))
-           (title (oref pr title))
-           (url (forge-get-url pr))
-           (msg (format "*[PR Review]*\n@bssd-engineer\nPlease help review this PR: %s\nThanks! :thankyou:" url)))
-      (kill-new msg)
-    (message "Fail to copy mr message")))
 
 (require '+mappings)
 

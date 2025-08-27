@@ -35,6 +35,11 @@
   (ra/keymap-set project-prefix-map
     "m" #'magit-project-status)
 
+  (with-eval-after-load 'ef-themes
+    (ef-themes-with-colors
+      (custom-theme-set-faces 'ef-cyprus
+                              '(forge-pullreq-draft ((t (:foreground ,yellow-faint)))))))
+
   (with-eval-after-load 'magit
     (require 'forge))
 
@@ -99,7 +104,9 @@ _p_rev       _u_pper              _=_: upper/lower       _r_esolve
   (setopt consult-gh-show-preview t
           consult-gh-preview-key "M-t"
           consult-gh-repo-action #'consult-gh--repo-clone-action))
-(elpaca consult-gh-forge)
+(elpaca consult-gh-forge
+  (consult-gh-forge-mode 1))
+(elpaca consult-gh-with-pr-review)
 (elpaca consult-gh-embark
   (with-eval-after-load 'consult-gh
     (consult-gh-embark-mode 1)))
@@ -142,14 +149,28 @@ n,SPC -next diff     |     h -highlighting       |  c -copy both region to C
 (elpaca forge
   (autoload #'forge-read-pullreq "forge")
 
-  (defconst ra/transient-review-pr
-    '("/C" "Code Review" ra/checkout-and-review-forge-pr
-      :transient transient--do-exit))
+  (defmacro ra/forge-custom-transient-commands (&optional inapt-if-not-pr append-to)
+    "Custom transient commands for forge.
+If INAPT-IF-NOT-PR is non-nil, then inapt the command if not in a pull request.
+APPEND-TO is for stating which transient to be appended. Needed for cusotm value per transient."
+    `["Custom Commands"
+      ,@(remq
+         nil
+         `((";r" "Code Review" ra/review-forge-pr
+            :transient transient--do-exit
+            :inapt-if ,(##and inapt-if-not-pr (not (forge-current-pullreq))))
+           (";c" "Checkout and Code Review" ra/checkout-and-review-forge-pr
+            :transient transient--do-exit
+            :inapt-if ,(##and inapt-if-not-pr (not (forge-current-pullreq))))
+           ,(when (eq (eval append-to) 'topic-menu)
+              '(";m" "Copy BSSD PR Message" ra/bssd-copy-mr-message
+                :transient transient--do-exit
+                :if-not (##not (forge-current-pullreq))))))])
 
   (with-eval-after-load 'forge-commands
-    (transient-append-suffix 'forge-dispatch 'forge-add-repository ra/transient-review-pr))
+    (transient-append-suffix 'forge-dispatch [0 -1] (ra/forge-custom-transient-commands)))
   (with-eval-after-load 'forge-topic
-    (transient-append-suffix 'forge-topic-menu 'forge-browse-this-topic ra/transient-review-pr))
+    (transient-append-suffix 'forge-topic-menu [1 -1] (ra/forge-custom-transient-commands t 'topic-menu)))
 
   ;; TODO probably upstream this?
   (defun ra/forge-post-eldoc-function (callback)
@@ -215,27 +236,61 @@ n,SPC -next diff     |     h -highlighting       |  c -copy both region to C
 
 (elpaca (closql :depth nil))
 
-(elpaca (code-review :host github :repo "doomelpa/code-review")
-  (defun ra/checkout-and-review-forge-pr (&optional pullreq)
-    "Checkout using `forge-checkout-pullreq' and immediately start code-review session.
-This ensures that we can visit correct pullreq file when reviewing."
-    (interactive)
-    (let ((pullreq (or pullreq
-                       (forge-current-pullreq)
-                       (forge-read-pullreq "Review pull-request: "))))
-      (magit-fetch-all-no-prune)
-      (magit-checkout (forge--pullreq-ref pullreq))
-      (forge-visit-pullreq pullreq)
-      (call-interactively #'code-review-forge-pr-at-point)))
+(elpaca pr-review
+  (with-eval-after-load 'pr-review
+    (ra/keymap-set pr-review-mode-map
+      "C-<return>" #'magit-diff-visit-file
+      "C-c C-w" (cmd! (let ((url (alist-get 'url pr-review--pr-info)))
+                        (kill-new url)
+                        (message "Copied \"%s\"" url))))))
+(defun ra/checkout-and-review-forge-pr (&optional pullreq)
+  "Checkout using `forge-checkout-pullreq' and immediately start `pr-review' session."
+  (interactive (list (or (forge-current-pullreq)
+                         (forge-get-pullreq (forge-read-pullreq "Review pull-request: ")))))
+  (let ((my-pr-p (or (string= (oref pullreq :author) "rickyson96")
+                     (and (slot-exists-p pullreq :assignees)
+                          (member (oref pullreq :assignees) "rickyson96")))))
+    (magit-fetch-all-no-prune)
+    (if my-pr-p
+        (forge-checkout-pullreq pullreq)
+      (magit-checkout (forge--pullreq-ref pullreq)))
+    (pr-review (forge-get-url pullreq))))
 
-  (setopt code-review-auth-login-marker 'forge
-          code-review-gitlab-host "git.datacandy.com/api"
-          code-review-gitlab-graphql-host "git.datacandy.com/api"))
+(defun ra/review-forge-pr (&optional pullreq)
+  "Start `pr-review' with PULLREQ url."
+  (interactive (list (or (forge-current-pullreq)
+                         (forge-get-pullreq (forge-read-pullreq "Review pull-request: ")))))
+  (pr-review (forge-get-url pullreq)))
 
 (elpaca (emsg-blame :host github :repo "ISouthRain/emsg-blame")
   (setopt emsg-blame-background t))
 
 (elpaca dumb-diff)
+
+(defun ra/get-jira-url (&optional write-to-buffer)
+  "gobit: copy formatted slack message to inform created mr"
+  (interactive "p")
+  (let* ((branch (magit-get-current-branch))
+         (jira-regex (rx (zero-or-more nonl) (group "crypto-" (zero-or-more digit)) (zero-or-more nonl)))
+         (jira-issue-match (string-match jira-regex branch))
+         (jira-issue (match-string 1 branch))
+         (jira-link (format "https://stockbit.atlassian.net/browse/%s" jira-issue)))
+    (when write-to-buffer
+      (insert jira-link))
+    jira-link))
+
+(defun ra/bssd-copy-mr-message ()
+  "bssd: copy formatted slack message to inform created mr"
+  (interactive)
+  (if-let ((pr (or (forge-post-at-point)
+                   (forge-current-topic)
+                   'pr-review))
+           (url (if (eq pr 'pr-review)
+                    (alist-get 'url pr-review--pr-info)
+                  (forge-get-url pr)))
+           (msg (format "*[PR Review]*\n@bssd-engineer\nplease help review this pr: %s\nthanks! :thankyou:" url)))
+      (kill-new msg)
+    (message "fail to copy mr message")))
 
 (provide '+vc)
 ;;; +vc.el ends here

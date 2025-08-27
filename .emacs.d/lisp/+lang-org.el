@@ -186,7 +186,7 @@
                   (" Bookmark" :keys "b"
                    :file ,(file-name-concat org-directory "linkmarks.org")
                    :template ("* %^{Title}"
-                              "%(with-temp-buffer (org-insert-link '(16) nil \"\") (buffer-string))"
+                              "%(with-temp-buffer (org-insert-link current-prefix-arg nil \"\") (buffer-string))"
                               "  added: %U"))
                   ("Protocols" :keys "p"
                    :children (("Capture" :keys "c"

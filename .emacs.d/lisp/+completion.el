@@ -35,6 +35,8 @@
     "RET" #'vertico-directory-enter
     "DEL" #'vertico-directory-delete-char
     "M-DEL" #'vertico-directory-delete-word
+    "M-N" #'vertico-next-group
+    "M-P" #'vertico-previous-group
     "C-z" #'vertico-quick-exit)
   (add-hook 'rfn-eshadow-update-overlay-hook #'vertico-directory-tidy)
 
