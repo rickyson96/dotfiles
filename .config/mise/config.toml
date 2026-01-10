@@ -35,8 +35,19 @@ go = "latest"
 deno = "latest"
 yt-dlp = "latest"
 aws-vault = "latest"
+"npm:@github/copilot" = "latest"
+wrk = "latest"
+"pipx:git-when-merged" = "latest"
+"pipx:keyring" = { version = "latest", uvx_args = "--with keyring-pass,dbus-python"}
+bottom = "latest"
+"npm:madge" = "latest"
+"github:sst/opencode" = "latest"
+"npm:@biomejs/biome" = "latest"
 
 [settings]
 experimental = true
 fetch_remote_versions_timeout = "30s"
 idiomatic_version_file_enable_tools = ["go"]
+
+[env]
+MISE_GITHUB_TOKEN = "{{ exec(command='pass github.com/rickyson96^forge | head -n1') }}"

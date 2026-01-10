@@ -141,10 +141,10 @@ yaml-ts-mode :when (string-match-p (rx (0+ nonl) "openapi.yaml" eos) (buffer-fil
       "          schema:" n
       "            type: string" n
       "      requestBody:" n
-      "        $ref: '#/components/requestBodies/" methodName "Request'" n
+      "        $ref: '#/components/requestBodies/" (upcase-initials methodName) "Request'" n
       "      responses:" n
       "        200:" n
-      "          $ref: '#/components/responses/" methodName "Response'" n
+      "          $ref: '#/components/responses/" (upcase-initials methodName) "Response'" n
       "        400:" n
       "          $ref: '#/components/responses/Error400Response'" n
       "        401:" n

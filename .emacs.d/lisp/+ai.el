@@ -36,6 +36,26 @@
       "M-f" #'copilot-accept-completion-by-word
       "C-j" #'copilot-accept-completion)))
 
+(defun my/gptel-remove-headings (beg end)
+    (interactive "r")
+    (when (derived-mode-p 'org-mode)
+      (save-excursion
+        (goto-char beg)
+        (let ((largest-heading 99)
+              heading-addition)
+          (while-let ((_ (re-search-forward org-heading-regexp end t))
+                      (heading-level (length (match-string 1))))
+            (when (< (length (match-string 1)) largest-heading)
+              (setq largest-heading heading-level)))
+          (setq heading-addition (max 0 (1+ (- ra/gptel-org-conversation-heading-level largest-heading))))
+
+          (goto-char beg)
+          (while (re-search-forward org-heading-regexp end t)
+            (let ((heading-level (+ (length (match-string 1)) heading-addition)))
+              (forward-line 0)
+              (delete-char (1+ (length (match-string 1))))
+              (insert-and-inherit (format "%s " (make-string heading-level ?*)))))))))
+
 (elpaca gptel
   (with-eval-after-load 'gptel
     (require 'gptel-integrations))
@@ -63,6 +83,12 @@
                                       (text-mode . "### "))
 
           gptel-backend (alist-get 'copilot ra/gptel-backends))
+
+  (defvar ra/gptel-org-conversation-heading-level 3)
+
+
+  (add-hook 'gptel-post-response-functions #'my/gptel-remove-headings)
+
 
   ;; Tools taken from https://github.com/karthink/gptel/wiki/Tools-collection
   (defun my-gptel--edit_file (file-path file-edits)
@@ -215,6 +241,16 @@ a old-string and a new-string, new-string will replace the old-string at the spe
     (require 'llm-tool-collection)
     (mapcar (##add-to-list 'gptel-tools (apply #'gptel-make-tool %))
           (llm-tool-collection-get-all))))
+
+(elpaca (acp :host github :repo "xenodium/acp.el")
+  (setopt acp-logging-enabled t))
+
+(elpaca (agent-shell :host github :repo "xenodium/agent-shell")
+  (with-eval-after-load 'mise
+    (define-advice agent-shell-opencode-start-agent (:around (fn &rest _) mise-propagate-env)
+      "wrap `agent-shell-opencode-start-agent' with `mise-propagate-env'"
+      (mise-propagate-env fn))
+    (autoload #'agent-shell-opencode-start-agent "agent-shell")))
 
 ;; (elpaca (codeium :host github :repo "Exafunction/codeium.el")
 ;;   (setopt codeium/metadata/api_key (funcall (plist-get (car (auth-source-search :max 1

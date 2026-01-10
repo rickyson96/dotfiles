@@ -33,6 +33,7 @@
                    eglot-ensure
                    ;; combobulate-mode
                    ;; ra/setup-extra-pair-typescript
+                   treesitter-context-mode
                    ))
   (add-hook 'typescript-ts-base-mode-hook actions))
 
@@ -41,6 +42,8 @@
                                       (add-to-list 'auto-mode-alist `(,(rx ".tsx" eos) . jtsx-tsx-mode))
                                       (add-to-list 'auto-mode-alist `(,(rx ".jsx" eos) . jtsx-jsx-mode))
                                       (add-to-list 'auto-mode-alist `(,(rx ".ts" eos) . jtsx-typescript-mode))))
+
+  (add-to-list 'treesitter-context--supported-mode 'jtsx-typescript-mode)
 
   (setopt jtsx-enable-jsx-electric-closing-element t
           jtsx-enable-jsx-element-tags-auto-sync t
@@ -127,8 +130,8 @@
       (flymake-running-backends))))
 
 (elpaca flymake-eslint
-  (add-hook 'eglot-managed-mode-hook #'ra/enable-flymake-eslint)
-  (add-hook 'lsp-diagnostics-mode-hook #'ra/enable-flymake-eslint)
+  ;; (add-hook 'eglot-managed-mode-hook #'ra/enable-flymake-eslint)
+  ;; (add-hook 'lsp-diagnostics-mode-hook #'ra/enable-flymake-eslint)
 
   (setopt flymake-eslint-prefer-json-diagnostics t)
 
@@ -141,6 +144,9 @@
 (elpaca flycheck-jest
   (setq flycheck-jest '(typescript-ts-mode web-mode js-mode typescript-mode rjsx-mode))
   (add-hook 'typescript-ts-base-mode-hook 'flycheck-jest-setup))
+
+(elpaca (flymake-jsts :host github :repo "orzechowskid/flymake-jsts")
+  (add-hook 'typescript-ts-base-mode-hook #'flymake-jsts-biome-enable))
 
 (elpaca jsdoc)
 

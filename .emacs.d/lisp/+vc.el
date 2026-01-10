@@ -27,6 +27,7 @@
           auto-revert-buffer-list-filter #'magit-auto-revert-repository-buffer-p
           magit-diff-refine-hunk t
           magit-commit-squash-confirm nil
+          magit-process-apply-ansi-colors 'filter
           magit-clone-name-alist `(("\\`\\(?:github:\\|gh:\\)?\\([^:]+\\)\\'" "github.com" "github.user")
                                    ("\\`\\(?:gitlab:\\|gl:\\)\\([^:]+\\)\\'" "gitlab.com" "gitlab.user")
                                    ("\\`\\(?:sourcehut:\\|sh:\\)\\([^:]+\\)\\'" "git.sr.ht" "sourcehut.user")
@@ -236,13 +237,15 @@ APPEND-TO is for stating which transient to be appended. Needed for cusotm value
 
 (elpaca (closql :depth nil))
 
-(elpaca pr-review
+(elpaca (pr-review :host github :repo "blahgeek/emacs-pr-review"
+                   :remotes ("shroomist" :repo "shroomist/emacs-pr-review"))
   (with-eval-after-load 'pr-review
     (ra/keymap-set pr-review-mode-map
       "C-<return>" #'magit-diff-visit-file
       "C-c C-w" (cmd! (let ((url (alist-get 'url pr-review--pr-info)))
                         (kill-new url)
                         (message "Copied \"%s\"" url))))))
+
 (defun ra/checkout-and-review-forge-pr (&optional pullreq)
   "Checkout using `forge-checkout-pullreq' and immediately start `pr-review' session."
   (interactive (list (or (forge-current-pullreq)
@@ -261,6 +264,24 @@ APPEND-TO is for stating which transient to be appended. Needed for cusotm value
   (interactive (list (or (forge-current-pullreq)
                          (forge-get-pullreq (forge-read-pullreq "Review pull-request: ")))))
   (pr-review (forge-get-url pullreq)))
+
+;; HACK add clipboard copied url for pr-review consideration
+(define-advice pr-review--find-url-in-buffer (:filter-return (result &rest _) consider-clipboard)
+  "Consider clipboard url when finding url in buffer, in case it can't find
+any"
+  (unwind-protect
+      (or result (current-kill 0 'do-not-move))
+    result))
+
+(defun ra/pr-review-checkout ()
+  "Checkout the branch of the current PR in `pr-review' buffer."
+  (interactive)
+  (cl-destructuring-bind (_ repo pr-num) pr-review--pr-path
+    (if-let* ((dir (f-base (f-parent (magit-gitdir))))
+              (_ (string= repo dir))
+              (pullreq (forge-get-pullreq pr-num)))
+        (forge-checkout-pullreq pullreq)
+      (user-error "Not in the right repository"))))
 
 (elpaca (emsg-blame :host github :repo "ISouthRain/emsg-blame")
   (setopt emsg-blame-background t))

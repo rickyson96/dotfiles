@@ -108,7 +108,7 @@
 (elpaca (emacs-everywhere :host github :repo "tecosaur/emacs-everywhere"
                           :remotes ("wayland" :repo "zauster/emacs-everywhere")))
 
-(defvar ra/iso8601-time-format "%Y-%m-%dT%H:%M:%S%z"
+(defvar ra/iso8601-time-format "%FT%T%z"
   "ISO-8601 date format")
 (defun ra/parse-date-from-unix (time &optional zone)
   "Parse time from unix to human readable format. `universal-argument' to define zone"
@@ -117,6 +117,30 @@
   (when (> time (expt 10 10))
     (setq time (/ time 1000)))
   (let ((result (format-time-string "%Y-%m-%d %H:%M:%S %z" time zone)))
+    (kill-new result)
+    (message result)))
+
+(defun ra/unix-now-time (&optional zone)
+  "Get current unix time. `universal-argument' to define zone"
+  (interactive (list (when current-prefix-arg (read-string "Zone: " "UTC" nil '("UTC-7" "Asia/Jakarta")))))
+  (let ((result (format-time-string "%s%3N" (current-time) zone)))
+    (kill-new result)
+    (message result)))
+
+(defun ra/iso8601-now-time (&optional zone)
+  "Get current time in ISO-8601 format. `universal-argument' to define zone"
+  (interactive (list (when current-prefix-arg (read-string "Zone: " "UTC" nil '("UTC-7" "Asia/Jakarta")))))
+  (let ((result (format-time-string ra/iso8601-time-format (current-time) zone)))
+    (kill-new result)
+    (message result)))
+
+(defun ra/iso8601-now-time-with-colon-zone (&optional zone)
+  "Get current time in ISO-8601 format. `universal-argument' to define zone"
+  (interactive (list (when current-prefix-arg (read-string "Zone: " "UTC" nil '("UTC-7" "Asia/Jakarta")))))
+  (let* ((time-without-zone (format-time-string "%FT%T" (current-time) zone))
+         (time-zone (format-time-string "%z" (current-time) zone))
+         (format-time-zone (concat (substring time-zone 0 -2) ":" (substring time-zone -2)))
+         (result (concat time-without-zone format-time-zone)))
     (kill-new result)
     (message result)))
 

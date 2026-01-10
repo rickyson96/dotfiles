@@ -74,6 +74,11 @@ See `sql-password-wallet' for more details."
   (interactive "P")
   (sql-product-interactive 'spanner buffer))
 
+(elpaca pg)
+(elpaca (pgmacs :host github :repo "emarsden/pgmacs"))
+
+(elpaca inf-mongo)
+
 (require '+lang-sql-connections)
 (provide '+lang-sql)
 ;;; +lang-sql.el ends here

@@ -78,6 +78,13 @@
 
 (add-hook 'after-make-frame-functions #'ra/set-font)
 
+(elpaca ligature
+  (ligature-set-ligatures 'prog-mode '("<---" "<--"  "<<-" "->>" "<-" "->" "-->" "--->" "<->" "<-->" "<--->" "<---->" "<!--"
+                                       "<==" "<===" "<=" "=>" "=>>" "==>" "===>" ">=" "<=>" "<==>" "<===>" "<====>" "<!---"
+                                       "<~~" "<~" "~>" "~~>" "::" ":::" "==" "!=" "===" "!=="
+                                       ":=" ":-" ":+" "<*" "<*>" "*>" "<|" "<|>" "|>" "+:" "-:" "=:" "<******>" "++" "+++"))
+  (global-ligature-mode 1))
+
 (elpaca nerd-icons
   (setopt nerd-icons-scale-factor 1
           nerd-icons-font-family "IosevraRelaxed Nerd Font"))
@@ -86,7 +93,7 @@
   (global-hl-todo-mode 1))
 (elpaca consult-todo)
 
-(elpaca ef-themes
+(elpaca (ef-themes :tag "1.11.0")
   (setopt ef-themes-mixed-fonts t
           ef-themes-variable-pitch-ui t
           ef-themes-headings ; read the manual's entry or the doc string
@@ -293,6 +300,12 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
 (elpaca emojify-logos)
 
 (elpaca prism)
+
+(elpaca treemacs
+  (with-eval-after-load 'treemacs
+    (treemacs-resize-icons 16)))
+(elpaca treemacs-magit)
+(elpaca project-treemacs)
 
 (provide '+ui)
 ;;; +ui.el ends here

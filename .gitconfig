@@ -58,3 +58,4 @@
 
 [alias]
 	crypt = git-crypt
+	when-merged = git-when-merged

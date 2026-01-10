@@ -228,3 +228,6 @@ c.tabs.title.format_pinned = "{audio}{current_title}"
 c.tabs.show = "switching"
 c.tabs.position = "left"
 c.tabs.favicons.scale = 1.0
+
+# HACK https://github.com/qutebrowser/qutebrowser/issues/8612
+c.qt.args = ['disable-features=PermissionElement']

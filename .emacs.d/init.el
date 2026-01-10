@@ -73,6 +73,7 @@
   (llama-fontify-mode +1))
 
 (elpaca s)
+(elpaca f)
 (elpaca dash)
 (elpaca uuidgen
   (autoload 'uuidgen "uuidgen")
@@ -132,6 +133,9 @@ ARG or \[universal-argument] for inserting the result to buffer."
 (elpaca el-patch)
 (elpaca hmac
   (autoload 'hmac "hmac"))
+(defun ra/hex-encode-string (string)
+  "Hex encode STRING"
+  (mapconcat (## format "%x" %) string))
 
 (defun ra/keymap-set (keymap &rest pairs)
   "Bind multiple pairs of KEY/DEFINITION to KEYMAP using `keymap-set'.
@@ -140,8 +144,13 @@ ARG or \[universal-argument] for inserting the result to buffer."
   (declare (indent defun))
   (unless (zerop (mod (length pairs) 2))
     (error "PAIRS must be pair of KEY/DEFINITION"))
-  (seq-map (##keymap-set keymap (car %1) (cadr %1))
-           (seq-split pairs 2)))
+  (if (and (not (keymapp keymap)) (seqp keymap))
+      (seq-map (##apply #'ra/keymap-set %1 pairs) keymap)
+    (let ((parsed-keymap (if (keymapp keymap)
+                             keymap
+                           (symbol-value keymap))))
+      (seq-map (##keymap-set parsed-keymap (car %1) (cadr %1))
+               (seq-split pairs 2)))))
 
 (defmacro ra/cmd (&rest body)
   "Shorthand for (lambda () (interactive) ,@body)
@@ -500,21 +509,23 @@ first, and wrap it in `wrap-str'."
 ;;  "C->" #'kmacro-x-mc-mark-next
 ;;  "C-<" #'kmacro-x-mc-mark-previous))
 (elpaca iedit
-  (defun ra/iedit-down-to-occurrence ()
+  (defun ra/iedit-down-to-occurrence (beg end)
     "Start `iedit-mode' but only mark current and next occurrence."
-    (interactive)
-    (unless (bound-and-true-p iedit-mode)
+    (interactive (list (if (use-region-p) (use-region-beginning) (car (bounds-of-thing-at-point 'symbol)))
+                       (if (use-region-p) (use-region-end) (cdr (bounds-of-thing-at-point 'symbol)))))
+    (if (bound-and-true-p iedit-mode)
+        (iedit-expand-down-to-occurrence)
       (iedit-mode)
-      (iedit-restrict-current-line))
-    (iedit-expand-down-to-occurrence))
+      (iedit-restrict-region beg end)))
 
-  (defun ra/iedit-up-to-occurrence ()
+  (defun ra/iedit-up-to-occurrence (beg end)
     "Start `iedit-mode' but only mark current and previous occurrence."
-    (interactive)
-    (unless (bound-and-true-p iedit-mode)
+    (interactive (list (if (use-region-p) (use-region-beginning) (car (bounds-of-thing-at-point 'symbol)))
+                       (if (use-region-p) (use-region-end) (cdr (bounds-of-thing-at-point 'symbol)))))
+    (if (bound-and-true-p iedit-mode)
+        (iedit-expand-up-to-occurrence)
       (iedit-mode)
-      (iedit-restrict-current-line))
-    (iedit-expand-up-to-occurrence))
+      (iedit-restrict-region beg end)))
 
   (ra/keymap-set (current-global-map)
     "C-," #'iedit-mode
@@ -784,7 +795,8 @@ first, and wrap it in `wrap-str'."
                                          org-babel-eval
                                          shell-command+
                                          dwim-shell-command
-                                         apheleia-format-buffer)))
+                                         apheleia-format-buffer
+                                         magit-process-file)))
 
 (elpaca makefile-executor)
 

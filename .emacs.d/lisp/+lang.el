@@ -27,6 +27,10 @@
      ;;                                          ,(intern (concat (symbol-name language) "-ts-mode")))))
      )))
 
+(elpaca (treesit-context :host github :repo "zbelial/treesitter-context.el")
+  (setopt treesit-context-lines 5
+          treesit-context-threshold 0.15))
+
 (elpaca go-mode)
 (elpaca gotest)
 (elpaca go-tag)
@@ -132,14 +136,22 @@
 
 (add-hook 'markdown-mode-hook #'variable-pitch-mode)
 
-(add-to-list 'auto-mode-alist `(,(rx "README" (opt ".md") eos) . gfm-mode))
+(with-eval-after-load 'markdown-mode
+  (ra/keymap-set markdown-mode-map
+    "C-x C-q" #'markdown-view-mode)
+  (ra/keymap-set gfm-mode-map
+    "C-x C-q" #'gfm-view-mode)
+
+  (ra/keymap-set markdown-view-mode-map
+    "C-x C-q" #'markdown-mode)
+  (ra/keymap-set gfm-view-mode-map
+    "C-x C-q" #'gfm-mode))
+
+(add-to-list 'auto-mode-alist `(,(rx ".md" eos) . markdown-view-mode))
+(add-to-list 'auto-mode-alist `(,(rx "README" (opt ".md") eos) . gfm-view-mode))
 
 (elpaca grip-mode
   (setopt grip-use-mdopen t))
-
-;; create markdown that starts with markdown-view-mode and integrate with read-only-mode
-;; (ra/keymap-set markdown-mode-map
-;; )
 
 (with-eval-after-load 'meow
   (add-hook 'markdown-mode-hook (lambda () (markdown-toggle-markup-hiding 1)))
@@ -162,11 +174,18 @@
     (add-to-list 'markdown-code-lang-modes '("json" . jsonian-mode)))
 
   (with-eval-after-load 'jsonian
+    (ra/keymap-set jsonian-mode-map
+      "M-g o" #'jsonian-find)
     (define-advice jsonian-format-region (:before (&rest _) with-region-or-buffer)
       "Run on buffer if region is not active"
       (interactive (if (use-region-p)
                        (list (region-beginning) (region-end) current-prefix-arg)
                      (list (point-min) (point-max) current-prefix-arg))))))
+
+(defun ra/json-encode (plist)
+  "JSON encode but use plist as the `json-object-type'"
+  (let ((json-object-type 'plist))
+    (json-encode plist)))
 
 (elpaca (hjson :host github :repo "hjson/hjson-emacs" :main "hjson-mode.el"))
 (elpaca jsonnet-mode)

@@ -117,8 +117,7 @@
           eglot-stay-out-of '(flymake))
   (add-hook 'eglot-managed-mode-hook #'ra/tempel-setup-capf)
   (add-hook 'eglot-managed-mode-hook #'ra/tiny-setup-capf)
-  (add-hook 'eglot-managed-mode-hook (##progn (add-hook 'flymake-diagnostic-functions #'eglot-flymake-backend nil t)
-                                              (flymake-mode 1)))
+  (add-hook 'eglot-managed-mode-hook (##add-hook 'flymake-diagnostic-functions #'eglot-flymake-backend nil t))
   (set-face-attribute 'eglot-highlight-symbol-face nil :underline t))
 
 (elpaca (eglot-booster :host github :repo "jdtsmith/eglot-booster")
@@ -172,10 +171,11 @@
             (eslintd . ("eslint_d" "--fix-to-stdout" "--stdin" "--stdin-filename" filepath))
             (lsp-format . apheleia-lsp-formatter)
             (lsp-organize . apheleia-lsp-organize-import-formatter)
-            (pyflakes . apheleia-pyflakes)))
+            (pyflakes . apheleia-pyflakes)
+            (biome-check . ("apheleia-npx" "biome" "check" "--write" "--stdin-file-path" filepath))))
     (setf (alist-get 'gofumpt apheleia-formatters) '("gofumpt" "-extra"))
 
-    (setf (alist-get 'typescript-ts-mode apheleia-mode-alist) '(eslintd prettier-typescript))
+    (setf (alist-get 'typescript-ts-mode apheleia-mode-alist) '(biome-check))
     (setf (alist-get 'tsx-ts-mode apheleia-mode-alist) '(eslintd prettier-typescript))
     (setf (alist-get 'python-ts-mode apheleia-mode-alist) '(pyflakes black isort))
     (setf (alist-get 'go-ts-mode apheleia-mode-alist) '(gofumpt goimports))
@@ -302,6 +302,9 @@ This tries to find pnpm workspaces and parses the package.json file."
       "g" #'compile-multi-recompile)))
 (elpaca projection-multi-embark
   (projection-multi-embark-setup-command-map))
+
+(elpaca flymake-flycheck
+  (add-hook 'flymake-mode-hook 'flymake-flycheck-auto))
 
 (provide '+intellisense)
 ;;; +intellisense.el ends here

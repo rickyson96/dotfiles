@@ -161,6 +161,13 @@ EDIT means edit which directory or file to be symlinked."
 (elpaca daemons
   (add-hook 'daemons-mode-hook #'eldoc-mode))
 
+(defun ra/daemons-restart-gpg-agent ()
+  "Restart `gpg-agent' using `daemons-restart'."
+  (interactive)
+  (require 'daemons)
+  (let ((daemons-systemd-is-user t))
+    (daemons-restart "gpg-agent")))
+
 (elpaca journalctl-mode)
 
 (elpaca bluetooth)
@@ -259,7 +266,24 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
    `((verb-set-var (symbol-name ',key) ,value)
      (verb-var ,key))))
 
-(elpaca verb
+(defun ra/verb-send-request-on-point (&optional arg)
+  "Call `verb-send-request-on-point-display' for each org headings on region"
+  (interactive "P")
+  (if (not (use-region-p))
+      (verb-send-request-on-point-display arg)
+    (save-excursion
+      (let ((end (use-region-end)))
+        (goto-char (use-region-beginning))
+        (deactivate-mark)
+        (if arg
+            (user-error "Cannot edit request while executing multiple requests")
+          (while (re-search-forward org-heading-regexp end t)
+            (org-fold-show-subtree)
+            (redisplay)
+            (verb-send-request-on-point-display arg)
+            (org-fold-hide-subtree)))))))
+
+(elpaca (verb :remotes ("rickyson96" :repo "rickyson96/verb.el"))
   (setopt verb-json-use-mode 'jsonian-mode
           verb-auto-show-headers-buffer nil
           verb-suppress-load-unsecure-prelude-warning t
@@ -268,6 +292,8 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
           verb-default-content-type-handler `(,(##progn (jsonian-mode)
                                                         (call-interactively #'jsonian-format-region))))
   (with-eval-after-load 'org
+    (ra/keymap-set verb-command-map
+      "C-r" #'ra/verb-send-request-on-point)
     (ra/keymap-set org-mode-map
       "C-c C-r" verb-command-map))
 
@@ -334,6 +360,7 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
 
 (elpaca (mu4e :host github :files ("mu4e/*.el" "build/mu4e/mu4e-meta.el" "build/mu4e/mu4e-config.el" "build/mu4e/mu4e.info") :repo "djcb/mu"
               :main "mu4e/mu4e.el"
+              :tag "v1.12.13"
               :pre-build (("./autogen.sh" "-Dtests=disabled")
                           ("ninja" "-C" "build")
                           (make-symbolic-link (expand-file-name "./build/mu/mu")
@@ -528,8 +555,8 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
 
 (elpaca leetcode)
 
-(elpaca go-translate
-  (require 'go-translate)
+(elpaca gt
+  (require 'gt)
   (setq gt-langs '(en id zh)
         gt-default-translator (gt-translator :taker (gt-taker :text 'word :prompt t)
                                              :engines (gt-google-engine)
@@ -571,11 +598,15 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
                   :filename "bssd-backlog-assigned")
             (:jql "project IN (BSSD) AND assignee = 'Ricky Anderson' AND status NOT IN (DONE) AND Sprint != EMPTY order by priority, created DESC"
                   :limit 20
-                  :filename "bssd-sprint-assigned"))
+                  :filename "bssd-sprint-assigned")
+            (:jql "project = BSSD AND issuetype = Task AND status was 'In Progress' during (2025-12-14, 2025-12-27) AND assignee = 'Ricky Anderson' order by created DESC"
+                  :filename "bssd-biweekly")
+            (:jql "project = BSSD AND issuetype = Task AND status was 'In Progress' during (2025-12-01, 2025-12-28) AND assignee = 'Ricky Anderson' order by created DESC"
+                  :filename "bssd-monthly"))
           org-jira-jira-status-to-org-keyword-alist '(("To Do" . "TODO")
                                                       ("Blocked" . "BLOCKED")
                                                       ("In Progress" . "IN-PROGRESS")
-                                                      ("QA FEEDBACK" . "TODO")
+                                                      ("QA FEEDBACK" . "FEEDBACK")
                                                       ("READY FOR TEST" . "QA")
                                                       ("CODE REVIEW" . "PR")
                                                       ("Testing" . "TESTING")
@@ -586,6 +617,9 @@ Essentially does what `verb-json-get' but with `let-alist' syntax"
                                          ("CODE REVIEW" . "READY FOR TEST")
                                          ("QA FEEDBACK" . "In Progress"))))
 
+(elpaca kubel)
+(elpaca kubernetes-el)
+(elpaca kubed)
 
 (provide '+apps)
 ;;; +apps.el ends here
