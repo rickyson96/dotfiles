@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "skills": {
+    "pr-review": {
+      "source": "smithery.ai",
+      "sourceType": "well-known",
+      "computedHash": "b0fba80582ef3e72e9c573a9b554c594355b5f060133ee711b84b1f88c3b6915"
+    },
+    "show-me": {
+      "source": "humanlayer/skills",
+      "sourceType": "github",
+      "skillPath": "plugins/show-me/skills/show-me/SKILL.md",
+      "computedHash": "43766f53afe7eb9feba0bb7716590c35cbb8d39d4a91eddef50e9566a6f6ae19"
+    }
+  }
+}
