@@ -44,7 +44,7 @@ src/
 └── transport/      # sends API requests
 ```
 
-- Show component interaction, control flow, or data flow with Mermaid:
+- Show component interaction, control flow, or data flow with Mermaid. The chat surface doesn't render Mermaid, so compile it to an image instead of pasting the fenced block:
 
 ```mermaid
 sequenceDiagram
@@ -55,6 +55,13 @@ sequenceDiagram
     UI->>Daemon: send expanded prompt
     Daemon-->>UI: stream result
 ```
+
+```
+mkdir -p ~/.dotfiles/ai-conversations/assets
+mmdc -i /tmp/show-me-{description}.mmd -o ~/.dotfiles/ai-conversations/assets/show-me-{description}.png -b white
+```
+
+Reply with a markdown link to the PNG, `~/.dotfiles/ai-conversations/assets/show-me-{description}.png`, instead of the mermaid source. That folder is gitignored and cwd-independent, so the link works the same from any project and never lands in a commit.
 
 - Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
 
