@@ -57,11 +57,11 @@ sequenceDiagram
 ```
 
 ```
-mkdir -p ~/.dotfiles/ai-conversations/assets
-mmdc -i /tmp/show-me-{description}.mmd -o ~/.dotfiles/ai-conversations/assets/show-me-{description}.png -b white
+mkdir -p ai-conversations/assets
+mmdc -i /tmp/show-me-{description}.mmd -o ai-conversations/assets/show-me-{description}.png -b white
 ```
 
-Reply with a markdown link to the PNG, `~/.dotfiles/ai-conversations/assets/show-me-{description}.png`, instead of the mermaid source. That folder is gitignored and cwd-independent, so the link works the same from any project and never lands in a commit.
+Reply with a markdown link to the PNG, `ai-conversations/assets/show-me-{description}.png`, instead of the mermaid source. `ai-conversations/` is cwd-relative — the same folder pi-auto-save-to-markdown writes the conversation log into — so the image lands next to that project's own archive, not a fixed location.
 
 - Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
 
