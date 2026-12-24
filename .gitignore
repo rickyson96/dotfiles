@@ -18,3 +18,4 @@
 .pi/**/node_modules/
 
 **.pyc
+/.emacs.d/var/

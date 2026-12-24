@@ -1,4 +1,3 @@
 .emacs.d/lisp/+lang-sql-connections.el filter=git-crypt diff=git-crypt
 /.emacs.d/lisp/toolbox/xendit-account-expiry filter=git-crypt diff=git-crypt
-/.emacs.d/var/savehist.el filter=git-crypt diff=git-crypt
 /.tabby-client/** filter=git-crypt diff=git-crypt

@@ -32,3 +32,4 @@ __pycache__
 ^/docs
 ^/\.scratch
 ^/ai-conversations
+^/\.emacs\.d/var
