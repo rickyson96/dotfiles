@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Move every <dir>/ai-conversations/ into <dir>/.scratch/ai-conversations/.
+# Usage: migrate-ai-conversations [--apply] [ROOT...]   (default ROOT: $HOME)
+# Dry run unless --apply. Safe to re-run: files merge into the destination.
+set -euo pipefail
+
+apply=0
+roots=()
+for arg in "$@"; do
+  case $arg in
+    --apply) apply=1 ;;
+    -h | --help) sed -n 2,4p "$0" | sed 's/^# //'; exit 0 ;;
+    *) roots+=("$arg") ;;
+  esac
+done
+((${#roots[@]})) || roots=("$HOME")
+
+run() {
+  if ((apply)); then "$@"; else printf '    would:'; printf ' %q' "$@"; echo; fi
+}
+
+migrate() {
+  local src=$1 parent dest rel target
+  parent=$(dirname "$src")
+  dest=$parent/.scratch/ai-conversations
+
+  # A tracked archive is part of that repo's history; moving it is a commit, not a cleanup.
+  if git -C "$parent" ls-files --error-unmatch ai-conversations &>/dev/null; then
+    echo "skip  $src (tracked by git)"
+    return
+  fi
+  # Stow links into ~/.dotfiles; they go away when the real files there move and stow re-runs.
+  if [[ -n $(fd -HI -t l . "$src" --max-results 1) ]]; then
+    echo "skip  $src (contains symlinks, likely stow)"
+    return
+  fi
+
+  echo "move  $src -> $dest"
+  while IFS= read -r -d '' rel; do
+    target=$dest/$rel
+    if [[ ! -e $target ]]; then
+      run mkdir -p "$(dirname "$target")"
+      run mv "$src/$rel" "$target"
+    elif cmp -s "$src/$rel" "$target"; then
+      run rmtrash "$src/$rel"
+    elif [[ $src/$rel -nt $target ]]; then
+      # A session started before the env change rebuilt this file from the full branch, so newer wins.
+      echo "    conflict, keeping newer source: $rel"
+      run rmtrash "$target"
+      run mv "$src/$rel" "$target"
+    else
+      echo "    conflict, keeping newer destination: $rel"
+      run rmtrash "$src/$rel"
+    fi
+  done < <(cd "$src" && fd -HI -t f -0 --strip-cwd-prefix .)
+
+  if ((apply)); then
+    fd -HI -t d -0 . "$src" | sort -rz | xargs -0r rmdir --ignore-fail-on-non-empty
+    rmdir "$src" 2>/dev/null || echo "    left $src (not empty)"
+  fi
+}
+
+while IFS= read -r -d '' dir; do
+  migrate "${dir%/}"
+done < <(fd -HI -t d -0 --prune '^ai-conversations$' "${roots[@]}" \
+  --max-depth 6 \
+  --exclude .scratch --exclude .git --exclude node_modules \
+  --exclude .pi --exclude Trash)
+
+((apply)) || echo "dry run; re-run with --apply to move"

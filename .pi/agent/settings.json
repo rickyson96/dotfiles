@@ -1,0 +1,71 @@
+{
+  "lastChangelogVersion": "1.8.0",
+  "defaultProvider": "claude-directsdk",
+  "defaultModel": "claude-sonnet-5-6",
+  "defaultThinkingLevel": "medium",
+  "theme": "light",
+  "enabledModels": [],
+  "subagents": {
+    "agentOverrides": {
+      "oracle": {
+        "model": "claude-directsdk/claude-opus-5-6",
+        "thinking": "high"
+      },
+      "reviewer": {
+        "model": "claude-directsdk/claude-opus-5-6",
+        "thinking": "high"
+      },
+      "scout": {
+        "model": "claude-directsdk/claude-haiku-5-5",
+        "thinking": "low"
+      },
+      "worker": {
+        "model": "claude-directsdk/claude-sonnet-5-6"
+      }
+    }
+  },
+  "compaction": {
+    "enabled": true,
+    "reserveTokens": 16384,
+    "keepRecentTokens": 32000
+  },
+  "packages": [
+    "npm:pi-web-access",
+    "npm:pi-subagents",
+    "npm:pi-btw",
+    "npm:pi-provider-kiro",
+    "npm:pi-mcp-adapter",
+    "npm:pi-lsp-extension",
+    "npm:@gotgenes/pi-permission-system",
+    "npm:pi-auto-save-to-markdown",
+    "git:github.com/xenodium/emacs-skills",
+    "npm:@gotgenes/pi-nocd",
+    "npm:pi-impeccable",
+    "git:github.com/addyosmani/agent-skills",
+    "npm:@indexyz/pi-skill",
+    "npm:pi-claude-directsdk",
+    "/home/randerson/opensource/phimacs/packages/extensions",
+    "/home/randerson/opensource/phimacs/packages/orchestration"
+  ],
+  "pi-provider-kiro": {
+    "showUsageInFooter": true,
+    "usageTracking": {
+      "estimateDollarValue": true,
+      "estimateCacheUsage": true,
+      "estimatedCacheTimeout": 300000
+    }
+  },
+  "extensions": [
+    "-builtin:mcp"
+  ],
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.46.0",
+    "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.84.0",
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.0",
+    "{\"source\":\"npm:pi-lsp-extension\",\"scope\":\"user\"}": "1.4.0",
+    "{\"source\":\"npm:@gotgenes/pi-permission-system\",\"scope\":\"user\"}": "42.0.0",
+    "{\"source\":\"npm:@gotgenes/pi-nocd\",\"scope\":\"user\"}": "2.0.0",
+    "{\"source\":\"npm:pi-impeccable\",\"scope\":\"user\"}": "0.1.0",
+    "{\"source\":\"npm:@indexyz/pi-skill\",\"scope\":\"user\"}": "0.1.43"
+  }
+}

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Tau on loopback only; Tailscale terminates TLS in front of it (see phimacs-tau.service).
+. "$HOME/.config/phimacs/environment.sh"
+export TAU_USER=phone
+TAU_PASS=$(pass show tau/phone | head -n 1) || exit 1
+# Without this, Tau writes a secret into the tracked settings.json
+secret_file="${XDG_RUNTIME_DIR:?}/tau-cookie-secret"
+[ -s "$secret_file" ] || (umask 077; openssl rand -hex 32 > "$secret_file") || exit 1
+TAU_COOKIE_SECRET=$(cat "$secret_file") || exit 1
+export TAU_COOKIE_SECRET TAU_PASS TAU_HTTP_PORT=6200 TAU_PORT=6201 TAU_AUTH_ENABLED=true
+exec mise x node@24 -- "$HOME/opensource/phimacs/bin/phimacs" --local service tau

@@ -1,69 +1,36 @@
 // -*- mode: jsonian-c; -*-
 {
     "layer": "top",
-    "position": "top", // Waybar position (top|bottom|left|right)
+    "position": "top",
+    // Waybar position (top|bottom|left|right)
     // "width": 1280, // Waybar width
-    "spacing": 4, // Gaps between modules (4px)
+    "spacing": 0,
+    // Gaps between modules (4px)
     // Choose the order of the modules
     "modules-left": [
         "hyprland/submap",
         "hyprland/workspaces"
     ],
-    // "modules-center": ["hyprland/window"],
-    "modules-right": [
-        "systemd-failed-units",
-        // "mpd",
-        "idle_inhibitor",
-        "pulseaudio",
-        "pulseaudio/slider",
-        "network",
-        "cpu",
-        "memory",
-        "disk",
-        "temperature",
-        "backlight",
-        "backlight/slider",
-        "hyprland/language",
-        "battery",
-        "clock",
-        "tray"
+    "modules-center": [
+        "hyprland/window",
+        "custom/waymeet"
+        // "hyprland/windowcount"
     ],
-    // Modules configuration
-    // "sway/workspaces": {
-    //     "disable-scroll": true,
-    //     "all-outputs": true,
-    //     "warp-on-scroll": false,
-    //     "format": "{name}: {icon}",
-    //     "format-icons": {
-    //         "1": "",
-    //         "2": "",
-    //         "3": "",
-    //         "4": "",
-    //         "5": "",
-    //         "urgent": "",
-    //         "focused": "",
-    //         "default": ""
-    //     }
-    // },
-    "keyboard-state": {
-        "numlock": true,
-        "capslock": true,
-        "format": "{name} {icon}",
-        "format-icons": {
-            "locked": "",
-            "unlocked": ""
-        }
-    },
-    "sway/mode": {
-        "format": "<span style=\"italic\">{}</span>"
-    },
-    "sway/scratchpad": {
-        "format": "{icon} {count}",
-        "show-empty": false,
-        "format-icons": ["", ""],
-        "tooltip": true,
-        "tooltip-format": "{app}: {title}"
-    },
+    "modules-right": [
+        "custom/tailscale",
+        "custom/openvpn3",
+        "idle_inhibitor",
+        "network",
+        "bluetooth",
+        "pulseaudio",
+        "backlight",
+        "custom/dnd",
+        "group/system-monitor-expander",
+        "group/tray-expander",
+        "battery",
+        "clock#horizontal",
+        "custom/power"
+    ],
     "mpd": {
         "format": "{stateIcon} {consumeIcon}{randomIcon}{repeatIcon}{singleIcon}{artist} - {album} - {title} ({elapsedTime:%M:%S}/{totalTime:%M:%S}) ⸨{songPosition}|{queueLength}⸩ {volume}% ",
         "format-disconnected": "Disconnected ",
@@ -98,18 +65,25 @@
         }
     },
     "tray": {
-        // "icon-size": 21,
+        "icon_size": 21,
+        "show-passive-items": true,
         "spacing": 10
     },
-    "clock": {
-        "format": "{:%H:%M} ",
-        "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-	    "tooltip": true,
-        "format-alt": "{:%Y-%m-%d}"
+    "clock#horizontal": {
+        "format": "{:L%A %H:%M}",
+        "format-alt": "{:L%d %B W%V %Y}",
+        "tooltip": false,
+        "on-click-right": "omarchy-launch-floating-terminal-with-presentation omarchy-tz-select"
+    },
+    "clock#vertical": {
+        "format": "{:%H\n  —\n%M}",
+        "format-alt": "{:L%d %B W%V %Y}",
+        "tooltip": false,
+        "on-click-right": "omarchy-launch-floating-terminal-with-presentation omarchy-tz-select"
     },
     "cpu": {
-        "format": "{usage}% ",
-        "tooltip": false
+        "format": "{usage}% 󰍛",
+        "tooltip": true
     },
     "memory": {
         "format": "{}% "
@@ -120,96 +94,234 @@
         "critical-threshold": 80,
         // "format-critical": "{temperatureC}°C {icon}",
         "format": "{temperatureC}°C {icon}",
-        "format-icons": ["", "", ""]
+        "format-icons": ["", "", "", "", ""]
+    },
+    "disk": {
+        "format": "{percentage_used}% "
     },
     "backlight": {
-        // "device": "acpi_video1",
-        "format": "{percent}% {icon}",
+        "format": "{icon}",
         "format-icons": ["", "", "", "", "", "", "", "", ""]
     },
-    "backlight/slider": {
-    	"min": 1,
-	    "max": 100
-    },
     "battery": {
-        "states": {
-            // "good": 95,
-            "warning": 30,
-            "critical": 15
-        },
         "format": "{capacity}% {icon}",
-        "format-charging": "{capacity}% 󰂄",
-        "format-plugged": "{capacity}% ",
-        "format-alt": "{time} {icon}",
-        // "format-good": "", // An empty format will hide the module
-        // "format-full": "",
-        "format-icons": ["", "", "", "", ""],
-        "interval": 10,
+        "format-discharging": "{icon}",
+        "format-charging": "{icon}",
+        "format-plugged": "",
+        "format-icons": {
+            "charging": ["󰢜", "󰂆", "󰂇", "󰂈", "󰢝", "󰂉", "󰢞", "󰂊", "󰂋", "󰂅"],
+            "default": ["󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
+        },
+        "format-full": "󰂅",
+        "tooltip-format-discharging": "{power:>1.0f}W↓ {capacity}%",
+        "tooltip-format-charging": "{power:>1.0f}W↑ {capacity}%",
+        "tooltip-format-plugged": "{power:>1.0f}W {capacity}%",
+        "interval": 5,
+        "on-click": "omarchy-menu power",
+        "on-click-right": "notify-send -u low \"$(omarchy-battery-status)\"",
+        "states": {
+            "warning": 20,
+            "critical": 10
+        }
     },
-    "battery#bat2": {
-        "bat": "BAT2"
+    "bluetooth": {
+        "format": "",
+        "format-off": "󰂲",
+        "format-disabled": "󰂲",
+        "format-connected": "󰂱",
+        "format-no-controller": "",
+        "tooltip-format": "Devices connected: {num_connections}",
+        "on-click": "emacsclient --eval '(bluetooth-list-devices)'"
     },
     "network": {
-        // "interface": "wlp2*", // (Optional) To force the use of this interface
-        "format-wifi": "{essid} ({signalStrength}%) ",
-        "format-ethernet": "{ipaddr}/{cidr} ",
-        "format-linked": "{ifname} (No IP) ",
-        "format-disconnected": "Disconnected ⚠",
-        "format-alt": "{ifname}: {ipaddr}/{cidr} via {gwaddr} 󰊗",
-        "tooltip-format": "{bandwidthDownBytes}   / {bandwidthUpBytes} ",
-        "on-click": "iwmenu -l fuzzel",
-        "interval": 1
+        "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+        "format": "{icon}",
+        "format-wifi": "{icon}",
+        "format-ethernet": "󰀂",
+        "format-disconnected": "󰤮",
+        "tooltip-format-wifi": "{essid} ({frequency} GHz)",
+        "tooltip-format-ethernet": "Connected",
+        "tooltip-format-disconnected": "Disconnected",
+        "interval": 3,
+        "spacing": 1,
+        "on-click": "networkmanager_dmenu"
     },
     "pulseaudio": {
-        // "scroll-step": 1, // %, can be a float
-	    "max-volume": 150,
-        "format": "{volume}% {icon} {format_source}",
-        "format-bluetooth": "{volume}% {icon} {format_source}",
-        "format-bluetooth-muted": " {icon} {format_source}",
-        "format-muted": " {format_source}",
-        "format-source": "{volume}% ",
+        "max-volume": 150,
+        "format": "{icon}",
+        "format-bluetooth": "{icon}",
+        "format-bluetooth-muted": " {icon}",
+        "format-muted": "Muted",
+        "format-source": "{volume}%",
         "format-source-muted": "",
         "format-icons": {
             "headphone": "",
-            "hands-free": "",
-            "headset": "",
+            "hands-free": "󱡏",
+            "headset": "",
             "phone": "",
+            "phone-muted": "",
             "portable": "",
             "car": "",
             "default": ["", "", ""]
         },
+        "tooltip-format": "Vol: {volume}%, {desc}. Microphone: {format_source}",
         "on-click": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
-	    "on-click-middle": "/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=pwvucontrol com.saivert.pwvucontrol"
+        "on-click-middle": "/usr/bin/flatpak run --branch=stable --arch=x86_64 --command=pwvucontrol com.saivert.pwvucontrol"
     },
-    "pulseaudio/slider": {
-        "min": 1,
-    	"max": 150
-    },
-    "custom/media": {
-        "format": "{icon} {}",
+    "custom/waymeet": {
+        "format" : " | 󰃭 {text} ",
+        "tooltip": true,
         "return-type": "json",
-        "max-length": 40,
-        "format-icons": {
-            "spotify": "",
-            "default": "🎜"
-        },
-        "escape": true,
-        "exec": "$HOME/.config/waybar/mediaplayer.py 2> /dev/null" // Script in resources folder
-        // "exec": "$HOME/.config/waybar/mediaplayer.py --player spotify 2> /dev/null" // Filter player based on name
+        "interval": 60,
+        "exec": "/home/randerson/.cargo/bin/waymeet --waybar",
+        "on-click": "/home/randerson/.cargo/bin/waymeet --open-meet-url",
+        "on-click-middle": "/home/randerson/.cargo/bin/waymeet --open-calendar-day"
     },
+    "custom/openvpn3": {
+        "format": "{icon} {text} ",
+        "format-icons": {
+            "default": "󰖂"
+        },
+        "on-click": "~/.dotfiles/.config/waybar/openvpn3-status act &",
+        "on-click-middle": "~/.dotfiles/.config/waybar/openvpn3-status disconnect &",
+        "interval": 3600,
+        "escape": true,
+        "signal": 11,
+        "return-type": "json",
+        "exec": "~/.dotfiles/.config/waybar/openvpn3-status"
+    },
+    "custom/tailscale": {
+        "format": "{icon} {text} ",
+        "format-icons": {
+            "default": "󰇘"
+        },
+        "on-click": "~/.dotfiles/.config/waybar/tailscale-status act &",
+        "interval": 3600,
+        "escape": true,
+        "signal": 12,
+        "return-type": "json",
+        "exec": "~/.dotfiles/.config/waybar/tailscale-status"
+    },
+    "custom/dnd": {
+        "return-type": "json",
+        "on-click": "~/.dotfiles/.config/waybar/mako-dnd toggle",
+        "signal": 10,
+        "exec": "~/.dotfiles/.config/waybar/mako-dnd status"
+    },
+    "group/tray-expander": {
+        "orientation": "inherit",
+        "drawer": {
+            "transition-duration": 600,
+            "children-class": "tray-group-item"
+        },
+        "modules": [
+            "group/expand-icons",
+            "tray"
+        ]
+    },
+    "group/expand-icons": {
+        "orientation": "inherit",
+        "modules": [
+            "custom/expand-icon#horizontal",
+            "custom/expand-icon#vertical"
+        ]
+    },
+    "custom/expand-icon#horizontal": {
+        "format": "",
+        "tooltip": false,
+        "on-scroll-up": "",
+        "on-scroll-down": "",
+        "on-scroll-left": "",
+        "on-scroll-right": ""
+    },
+//
+    "group/system-monitor-expander": {
+        "orientation": "inherit",
+        "drawer": {
+            "transition-duration": 600,
+            "children-class": "tray-group-item"
+        },
+        "modules": ["custom/sysmon-icon", "hyprland/language", "systemd-failed-units","cpu","memory","disk","temperature"]
+    },
+    "custom/sysmon-icon": {
+        "format": "",
+        "tooltip": false,
+        "on-scroll-up": "",
+        "on-scroll-down": "",
+        "on-scroll-left": "",
+        "on-scroll-right": ""
+    },
+//
     "systemd-failed-units": {
         "hide-on-ok": true,
-	    "format": "✗ {nr_failed}",
-	    "format-ok": "✓",
-	    "system": true, // Monitor failed systemwide units.
-	    "user": false, // Ignore failed user units.
+        "format": "✗ {nr_failed}",
+        "format-ok": "✓",
+        "system": true,
+        // Monitor failed systemwide units.
+
+        "user": false
+        // Ignore failed user units.
+
+    },
+    "hyprland/workspaces": {
+        "on-click": "activate",
+        "format": "{icon}",
+        "format-icons": {
+            "default": "",
+            "1": "1",
+            "2": "2",
+            "3": "3",
+           "4": "4",
+            "5": "5",
+            "6": "6",
+            "7": "7",
+            "8": "8",
+            "9": "9",
+            "10": "0",
+            "active": ""
+        },
+        "persistent-workspaces": {
+            "1": [],
+            "2": [],
+            "3": []
+        }
+    },
+    "hyprland/window": {
+        "format": "{title}",
+        "max-length": 50,
+        "rewrite": {
+            "(.*?)( — )?Zen Browser": "  $1",
+            "(.*) - GNU Emacs at fedora": "  $1",
+            "(.*?)( - )?Chrom(e|ium)": "  $1",
+            "(.*) - fish": "  $1"
+        },
+        "separate-outputs": true
+    },
+    "hyprland/windowcount": {
+        "format": "",
+        "format-fullscreen": "[{}]",
+        "separate-outputs": true
     },
     "hyprland/language": {
-        "format": "{variant}",
+        "format": "{}",
+        "format-en": "en",
+        "format-en-dvorak": "dv",
         "keyboard-name": "keyd-virtual-keyboard",
         "on-click": "hyprctl switchxkblayout keyd-virtual-keyboard next"
         // "tooltip-format": "{}",
+
         // "tooltip": true
+    },
+    "custom/power": {
+        "format" : "⏻ ",
+        "tooltip": false,
+        "menu": "on-click",
+        "menu-file": "~/.config/waybar/power_menu.xml",
+        "menu-actions": {
+            "shutdown": "shutdown",
+            "reboot": "reboot",
+            "suspend": "systemctl suspend",
+            "hibernate": "systemctl hibernate"
+        }
     }
-    // "custom/dnd": {}
 }

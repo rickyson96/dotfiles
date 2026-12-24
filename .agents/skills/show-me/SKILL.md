@@ -57,11 +57,11 @@ sequenceDiagram
 ```
 
 ```
-mkdir -p ai-conversations/assets
-mmdc -i /tmp/show-me-{description}.mmd -o ai-conversations/assets/show-me-{description}.png -b white
+mkdir -p .scratch/ai-conversations/assets
+mmdc -i /tmp/show-me-{description}.mmd -o .scratch/ai-conversations/assets/show-me-{description}.png -b white
 ```
 
-Reply with a markdown link to the PNG, `ai-conversations/assets/show-me-{description}.png`, instead of the mermaid source. `ai-conversations/` is cwd-relative — the same folder pi-auto-save-to-markdown writes the conversation log into — so the image lands next to that project's own archive, not a fixed location.
+Read the PNG back with the file-reading tool. `.scratch/ai-conversations/` is cwd-relative — the folder `PI_SAVE_CONVERSATION_DIR` points pi-auto-save-to-markdown at — so the image lands next to that project's own archive, not a fixed location.
 
 - Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
 

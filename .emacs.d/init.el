@@ -24,11 +24,19 @@
 
 ;;; Code:
 
-(setopt gc-cons-threshold (* 2000 1000 1000) ; 1GB gc-cons
-        gc-cons-percentage 0.8)
+(setopt gc-cons-threshold (* 2000 1000 1000)) ; 2GB gc-cons
+(setq gc-cons-percentage 0.8)
 
 ;; Add our `lisp' folder to load-path so that emacs can search them.
 (add-to-list 'load-path (locate-user-emacs-file "lisp"))
+
+(defmacro ra/with-eval-after-load-files (files &rest body)
+  "Run BODY after FILES are loaded."
+  (declare (indent 1) (debug (form def-body)))
+  (if-let ((file (cadr files))) ; escape '(x x) on macro which translates to (quote ((x x))) to (x x)
+      `(with-eval-after-load ,(macroexp-quote (car file))
+         (ra/with-eval-after-load-files ,(macroexp-quote (cdr file)) ,@body))
+    (macroexp-progn body)))
 
 (require '+elpaca)
 
@@ -42,6 +50,9 @@
                  (recentf-expand-file-name no-littering-var-directory))
     (add-to-list 'recentf-exclude
                  (recentf-expand-file-name no-littering-etc-directory))))
+
+(elpaca org)
+(elpaca compat)
 
 ;; load exec-path-from-shell before configuration, so that our config
 ;; can rely on newly setup PATH. Some package also depends on
@@ -60,7 +71,8 @@
                    "WAYLAND_DISPLAY"
                    "RIPGREP_CONFIG_PATH"
                    "DOCKER_HOST"
-                   "GUILE_LOAD_PATH"))
+                   "GUILE_LOAD_PATH"
+                   "PI_SAVE_CONVERSATION_DIR"))
       (add-to-list 'exec-path-from-shell-variables var))
 
     (exec-path-from-shell-initialize))
@@ -83,14 +95,6 @@
     "insert uuid to buffer using `uuidgen'"
     (interactive)
     (insert (uuidgen-4))))
-
-(defmacro ra/with-eval-after-load-files (files &rest body)
-  "Run BODY after FILES are loaded."
-  ;; (declare (indent 1) (debug (form def-body)))
-  (if-let ((file (cadr files))) ; escape '(x x) on macro which translates to (quote ((x x))) to (x x)
-      `(with-eval-after-load ,(macroexp-quote (car file))
-         (ra/with-eval-after-load-files ,(macroexp-quote (cdr file)) ,@body))
-    (macroexp-progn body)))
 
 ;; we need to wait for `no-littering' to install so that further
 ;; installation can conform to the no-littering directories
@@ -167,7 +171,7 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
 Use `cmd!!' instead.")
 (make-obsolete #'cmd! #'cmd!! "23-06-2025")
 
-(defmacro ra/cmd-2 (fn &rest body)
+(defmacro ra/cmd-2 (fn-or-interactive-spec &rest body)
   "Shorthand for (lambda () (interactive) ,@body)
 
 Taken from https://github.com/doomemacs/doomemacs/blob/844a82c4a0cacbb5a1aa558c88675ba1a9ee80a3/lisp/doom-lib.el#L521
@@ -176,11 +180,15 @@ Improved with `llama' like syntax.
 Previous usage: (ra/cmd (foo 1 2))
 New usage: (ra/cmd-2 foo 1 2)
 "
-  (declare (doc-string 1) (pure t) (side-effect-free t))
-  (let ((orig (macroexpand-1 (macroexpand-1 `(## ,fn ,@body)))))
+  (declare (pure t) (side-effect-free t))
+  (let* ((interactive-spec (when (stringp fn-or-interactive-spec) fn-or-interactive-spec))
+         (fn-and-body (if (stringp fn-or-interactive-spec)
+                          `(,@body)
+                        `(,fn-or-interactive-spec ,@body)))
+         (orig (macroexpand-1 (macroexpand-1 `(## ,@fn-and-body)))))
     (nconc (butlast orig 1)
-         (list '(interactive))
-         (last orig))))
+           (list `(interactive ,interactive-spec))
+           (last orig))))
 
 (defalias 'cmd!! #'ra/cmd-2
   "Aliases for `ra/cmd-2'. Enables short cmd!! command inspired from doomemacs.
@@ -197,6 +205,8 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
 (setopt bookmark-save-flag 1) ; auto save bookmark
 
 ;; (require '+project)
+(setopt project-vc-extra-root-markers '(".project"))
+
 (defun ra/magit-clone-tabspaces-auto-switch ()
   "Autoatically setup tabspaces project when cloning a repository with `magit-clone'."
   (let ((tabspaces-project-switch-commands #'ignore)
@@ -204,6 +214,8 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
   (tabspaces-open-or-create-project-and-workspace default-directory))
 (with-eval-after-load 'magit
   (add-hook 'magit-post-clone-hook #'ra/magit-clone-tabspaces-auto-switch))
+
+;; (defun ra/project-switch-dired-and-run-command)
 
 (defun ra/consult-gh-clone-tabspaces-auto-switch (dir)
   "Autoatically setup tabspaces project when cloning a repository with `consult-gh'."
@@ -236,7 +248,7 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
 
   (with-eval-after-load 'consult
     ;; hide full buffer list (still available with "b" prefix)
-    (consult-customize consult--source-buffer :hidden t :default nil)
+    (consult-customize consult-source-buffer :hidden t :default nil)
     ;; set consult-workspace buffer list
     (defvar consult--source-workspace
       (list :name     "Workspace Buffers"
@@ -252,6 +264,39 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
 
       "Set workspace buffer list for consult-buffer.")
     (add-to-list 'consult-buffer-sources 'consult--source-workspace)))
+
+(with-eval-after-load 'denote
+  (setopt ibuffer-saved-filter-groups
+	    `(("default"
+           ("pilish" (name . ,(rx bos "*pilish" (1+ nonl) eos)))
+           ("ghostel" (mode . ghostel-mode))
+           ("verb results" (name . ,(rx bos "*HTTP " (1+ nonl) "*")))
+		   ("dired" (mode . dired-mode))
+		   ("magit" (name . "^magit"))
+           ("org" (and (mode . org-mode)
+                       (not (directory . ,denote-directory))))
+		   ("planner" (or (name . "^\\*Calendar\\*$")
+				          (name . "^\\*Org Agenda\\*")
+                          (name . "^\\*Org Time Grid\\*")))
+           ("emacs" (or (name . "^\\*scratch\\*$")
+			            (name . "^\\*Messages\\*$")
+                        (name . "^\\*Warnings\\*$")))
+           ("helpful" (mode . helpful-mode))
+           ("dotfiles" (directory . ,(expand-file-name "~/.dotfiles/")))
+           ("project" (directory . ,(expand-file-name "~/projects/")))
+           ("denote" (directory . ,denote-directory)))
+          ("projection"))
+        ibuffer-auto-mode t))
+
+(add-hook 'ibuffer-hook
+	      (##ibuffer-switch-to-saved-filter-groups "default"))
+
+(autoload #'projection-ibuffer--filter-groups "projection-ibuffer")
+(add-hook 'ibuffer-hook (##setf (cdr (assoc "projection" ibuffer-saved-filter-groups))
+                                (projection-ibuffer--filter-groups)))
+
+;; TODO setup this
+(elpaca ibuffer-project)
 
 (elpaca imenu-list)
 
@@ -297,6 +342,27 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
               treesitter-context-background-color bg-main
               treesitter-context-border-color cyan-faint))))
 
+(defun ra/topsy-beginning-of-defun ()
+  "Same with `topsy--beginning-of-defun' but return empty string if it's the same with top buffer.
+The goal is to not display any header if it's in the visible portion of the buffer"
+  (when (> (window-start) 1)
+    (save-excursion
+      (goto-char (window-start))
+      (let ((current-substr (buffer-substring (point) (pos-eol))))
+        (beginning-of-defun)
+        (font-lock-ensure (point) (pos-eol))
+        (let ((beginning-defun-substr (buffer-substring (point) (pos-eol))))
+          (if (string= current-substr beginning-defun-substr)
+              ""
+            beginning-defun-substr))))))
+
+(elpaca topsy
+  (mapc (##add-hook % #'topsy-mode)
+        '(prog-mode-hook magit-section-mode-hook))
+
+  (with-eval-after-load 'topsy
+    (setf (alist-get 'emacs-lisp-mode topsy-mode-functions) #'ra/topsy-beginning-of-defun
+          (alist-get nil topsy-mode-functions) #'ra/topsy-beginning-of-defun)))
 
 (require '+completion)
 
@@ -304,18 +370,7 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
 
 (require '+intellisense)
 
-;; (elpaca fancy-compilation
-;;   (fancy-compilation-mode 1)
-;;   (setopt fancy-compilation-override-colors nil
-;;        fancy-compilation-term "tmux-256color"))
-
-;; (elpaca xterm-color
-;;   (setopt compilation-environment '("TERM=xterm-256color"))
-;;
-;;   (defun ra/advice-compilation-filter (f proc string)
-;;  (funcall f proc (xterm-color-filter string)))
-;;
-;;   (advice-add 'compilation-filter :around #'ra/advice-compilation-filter))
+(require '+edit)
 
 ;; Remote development
 (setopt tramp-default-remote-shell "/bin/bash"
@@ -394,15 +449,6 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
     (require 'asdf)
     (asdf-enable)))
 
-(elpaca anzu
-  (global-anzu-mode 1)
-  (ra/keymap-set (current-global-map)
-    "<remap> <query-replace>" #'anzu-query-replace
-    "<remap> <query-replace-regexp>" #'anzu-query-replace-regexp)
-  (ra/keymap-set isearch-mode-map
-    "<remap> <isearch-query-replace>" #'anzu-isearch-query-replace
-    "<remap> <isearch-query-replace-regexp>" #'anzu-isearch-query-replace-regexp))
-
 (with-eval-after-load 're-builder
   (setopt reb-re-syntax 'string))
 
@@ -418,47 +464,14 @@ It's so that if ! is not emacs-lisp friendly anymore, we can just swap for the n
   (with-eval-after-load 'org-agenda
     (ra/keymap-set org-agenda-mode-map "C-o" #'casual-agenda-tmenu)))
 
-(elpaca ialign
-  (autoload 'ialign "ialign")
-  (ra/keymap-set (current-global-map)
-    "C-c |" #'ialign))
-
-(elpaca substitute
-  (require 'substitute)
-  (setopt substitute-post-replace-functions #'substitute-report-operation)
-
-  (defun ra/rename-symbol ()
-    "Run rename symol based on context. Use `eglot-rename' when eglot is on,
-otherwise, use `substitute-target-in-buffer'"
+(elpaca kurecolor
+  (defun ra/kurecolor-hex-to-rgb ()
+    "Hex `rgb' color at point or region to `rgb' color (float)."
     (interactive)
-    (call-interactively
-     (cond ((and (fboundp 'eglot-managed-p) (eglot-managed-p)) #'eglot-rename)
-           ((bound-and-true-p lsp-managed-mode) #'lsp-rename)
-           (t #'substitute-target-in-buffer))))
+    (kurecolor-replace-current (##cl-destructuring-bind (r g b)
+       (kurecolor-hex-to-rgb %1)
+     (format "%f, %f, %f" r g b)))))
 
-  (defvar-keymap ra/substitute-map
-    :doc "Keymap for substitute package"
-    :prefix 'ra/substitute-map
-    "," #'ra/rename-symbol
-    "C-," #'ra/rename-symbol
-    "n" #'substitute-target-below-point
-    "p" #'substitute-target-above-point
-    "d" #'substitute-target-in-defun
-    "b" #'substitute-target-in-buffer))
-
-(defun ra/kill-ring-save (&optional p)
-  "Like `kill-ring-save', but with extra action on \\[universal-argument].
-\\[universal-argument]: use `copy-as-format' and select the type to copy"
-  (interactive "P")
-  (if (and p (fboundp #'copy-as-format))
-      (call-interactively #'copy-as-format)
-    (call-interactively #'kill-ring-save)))
-
-(elpaca copy-as-format
-  (ra/keymap-set (current-global-map)
-    "<remap> <kill-ring-save>" #'ra/kill-ring-save))
-
-(elpaca kurecolor)
 (elpaca colorful-mode
   (setopt colorful-use-prefix nil
           colorful-extra-color-keyword-functions '(colorful-add-hex-colors
@@ -467,95 +480,6 @@ otherwise, use `substitute-target-in-buffer'"
                                                     colorful-add-rgb-colors colorful-add-hsl-colors
                                                     colorful-add-oklab-oklch-colors colorful-add-color-names)
                                                    (latex-mode . colorful-add-latex-colors))))
-
-(elpaca deadgrep)
-
-(elpaca expand-region)
-(elpaca multiple-cursors
-  (with-eval-after-load 'multiple-cursors
-    (ra/keymap-set mc/keymap
-      "C->" #'mc/mark-next-like-this
-      "C-<" #'mc/mark-prev-like-this)))
-
-;; Rectangle functions
-(defun ra/yank-rectangle-to-string (separator wrap-str)
-  "Yank the `killed-rectangle', but do a `string-join' with separator
-first, and wrap it in `wrap-str'."
-  (interactive "sSeparator: \nsWrap each word with: ")
-  (insert (string-join
-           (mapcar (lambda (rect-str)
-                     (format "%s%s%s"
-                             wrap-str
-                             (substring-no-properties rect-str)
-                             wrap-str))
-                   killed-rectangle)
-           separator)))
-
-(defun ra/kill-new-rectangle-to-string (separator wrap-str)
-  "`kill-new' the `killed-rectangle', but do a `string-join' with separator
-first, and wrap it in `wrap-str'."
-  (interactive "sSeparator: \nsWrap each word with: ")
-  (kill-new (string-join
-             (mapcar (lambda (rect-str)
-                       (format "%s%s%s"
-                               wrap-str
-                               (substring-no-properties rect-str)
-                               wrap-str))
-                     killed-rectangle)
-             separator)))
-
-;; (elpaca kmacro-x
-;;   (ra/keymap-set (current-global-map)
-;;  "C->" #'kmacro-x-mc-mark-next
-;;  "C-<" #'kmacro-x-mc-mark-previous))
-(elpaca iedit
-  (defun ra/iedit-down-to-occurrence (beg end)
-    "Start `iedit-mode' but only mark current and next occurrence."
-    (interactive (list (if (use-region-p) (use-region-beginning) (car (bounds-of-thing-at-point 'symbol)))
-                       (if (use-region-p) (use-region-end) (cdr (bounds-of-thing-at-point 'symbol)))))
-    (if (bound-and-true-p iedit-mode)
-        (iedit-expand-down-to-occurrence)
-      (iedit-mode)
-      (iedit-restrict-region beg end)))
-
-  (defun ra/iedit-up-to-occurrence (beg end)
-    "Start `iedit-mode' but only mark current and previous occurrence."
-    (interactive (list (if (use-region-p) (use-region-beginning) (car (bounds-of-thing-at-point 'symbol)))
-                       (if (use-region-p) (use-region-end) (cdr (bounds-of-thing-at-point 'symbol)))))
-    (if (bound-and-true-p iedit-mode)
-        (iedit-expand-up-to-occurrence)
-      (iedit-mode)
-      (iedit-restrict-region beg end)))
-
-  (ra/keymap-set (current-global-map)
-    "C-," #'iedit-mode
-    "C->" #'ra/iedit-down-to-occurrence
-    "C-<" #'ra/iedit-up-to-occurrence)
-
-  (with-eval-after-load 'isearch
-    (ra/keymap-set isearch-mode-map
-      "C-," #'iedit-mode-from-isearch))
-
-  (with-eval-after-load 'iedit-mode
-    (with-eval-after-load '+mappings
-      (defun ra/iedit-quit ()
-        "Function to quit `iedit-mode'."
-        (when iedit-mode
-          (save-excursion
-            (deactivate-mark)
-            (iedit-mode))
-          t))
-      (add-hook 'ra/keyboard-quit-hook #'ra/iedit-quit 80))))
-(elpaca crux
-  (require 'crux)
-  (ra/keymap-set (current-global-map)
-    "<remap> <kill-whole-line>" #'crux-kill-whole-line)
-  (crux-with-region-or-buffer indent-region)
-  (crux-with-region-or-line kill-ring-save))
-(elpaca mwim
-  (ra/keymap-set (current-global-map)
-    "<remap> <move-beginning-of-line>" #'mwim-beginning
-    "<remap> <move-end-of-line>" #'mwim-end))
 
 (setopt isearch-lazy-count t
         isearch-repeat-on-direction-change t
@@ -670,46 +594,12 @@ first, and wrap it in `wrap-str'."
                                (?i . avy-action-ispell)
                                (?z . avy-action-zap-to-char))))
 
-(elpaca separedit
-  (ra/keymap-set (current-global-map)
-    "C-c '" #'separedit)
-  (setopt separedit-preserve-string-indentation t
-          separedit-continue-fill-column t
-          separedit-write-file-when-execute-save t))
-
-(elpaca golden-ratio-scroll-screen
-  (ra/keymap-set (current-global-map)
-    "<remap> <scroll-up-command>" #'golden-ratio-scroll-screen-up
-    "<remap> <scroll-down-command>" #'golden-ratio-scroll-screen-down)
-  (setopt golden-ratio-scroll-highlight-flag nil
-          golden-ratio-scroll-recenter nil)
-
-  (defun ra/scroll-all-golden-scroll-down ()
-    "scroll down in all buffers using `golden-ratio-scroll-screen-down'"
-    (interactive)
-    (scroll-all-function-all #'golden-ratio-scroll-screen-down nil))
-
-  (defun ra/scroll-all-golden-scroll-up ()
-    "scroll down in all buffers using `golden-ratio-scroll-screen-up'"
-    (interactive)
-    (scroll-all-function-all #'golden-ratio-scroll-screen-up nil))
-
-  (define-advice scroll-all-check-to-scroll (:around (orig-fn &rest _) golden-scroll)
-    "Enable golden-scroll on `scroll-all-mode'"
-    (let ((golden-ratio-scroll-recenter nil))
-      (cond ((eq this-command 'golden-ratio-scroll-screen-up)
-             (call-interactively #'ra/scroll-all-golden-scroll-up))
-            ((eq this-command 'golden-ratio-scroll-screen-down)
-             (call-interactively #'ra/scroll-all-golden-scroll-down))
-            (t (funcall orig-fn)))))) ; Pass through to call orig-fn
-
 (elpaca clipetty
   (global-clipetty-mode))
 
-(elpaca which-key
-  (setopt which-key-show-early-on-C-h t
-          which-key-idle-secondary-delay 0.01)
-  (which-key-mode 0))
+(setopt which-key-show-early-on-C-h t
+        which-key-idle-secondary-delay 0.01)
+(which-key-mode 0)
 
 (elpaca hydra)
 
@@ -729,41 +619,10 @@ first, and wrap it in `wrap-str'."
      [("p" "PascalCase" string-inflection-camelcase)
       ("c" "camelCase" string-inflection-lower-camelcase)]
      [("u" "UPPER_SNAKE_CASE" string-inflection-upcase)
-      ("m" "Capital_Mix_Case" string-inflection-capital-underscore)]]))
-
-(elpaca move-text
-  (defun indent-region-advice (&rest _)
-    (let ((deactivate deactivate-mark))
-      (if (region-active-p)
-          (indent-region (region-beginning) (region-end))
-        (indent-region (line-beginning-position) (line-end-position)))
-      (setq deactivate-mark deactivate)))
-
-  (advice-add 'move-text-up :after 'indent-region-advice)
-  (advice-add 'move-text-down :after 'indent-region-advice)
-
-  (defun ra/move-text-fix-eol (args)
-    "fix move-text not marking eol when already marking the whole line"
-    (cl-destructuring-bind (start end n) args
-      (if (and start
-               end
-               (let ((point<mark (< (point) (mark)))
-                     check)
-                 (when (not point<mark) (exchange-point-and-mark))
-                 (setq check (bolp))
-                 (exchange-point-and-mark)
-                 (and check
-                      (eolp)
-                      (not (bolp)))))
-          (progn
-            (forward-char 1)
-            (list start (1+ end) n))
-        (list start end n))))
-
-  (define-advice move-text-up (:filter-args (args) fix-region-mark-eol)
-    (ra/move-text-fix-eol args))
-  (define-advice move-text-down (:filter-args (args) fix-region-mark-eol)
-    (ra/move-text-fix-eol args)))
+      ("m" "Capital_Mix_Case" string-inflection-capital-snake-case)]]
+    (interactive)
+    (require 'string-inflection)
+    (transient-setup 'ra/transient-string-inflection)))
 
 (elpaca multi-line
   (defvar ra/multi-line-highlighting nil
@@ -773,8 +632,7 @@ first, and wrap it in `wrap-str'."
     (setq ra/multi-line-highlighting t))
   (define-advice multi-line-clear-highlights (:after (&rest _) setq-highlight-var)
     "Set `ra/multi-line-highlighting' variable so that we know if it's currently active or not"
-    (setq ra/multi-line-highlighting nil))
-  (add-hook 'ra/keyboard-quit-hook #'multi-line-clear-highlights))
+    (setq ra/multi-line-highlighting nil)) (add-hook 'ra/keyboard-quit-hook #'multi-line-clear-highlights))
 
 ;; (elpaca (envrc :host github :repo "purcell/envrc")
 ;;   (setopt envrc-remote t)
@@ -788,7 +646,6 @@ first, and wrap it in `wrap-str'."
   (mise-update-buffer (buffer-name (current-buffer))))
 
 (elpaca mise
-  (global-mise-mode 1)
   (setopt mise-auto-propagate-commands '(shell-command-to-string
                                          process-lines
                                          async-shell-command
@@ -796,7 +653,20 @@ first, and wrap it in `wrap-str'."
                                          shell-command+
                                          dwim-shell-command
                                          apheleia-format-buffer
-                                         magit-process-file)))
+                                         magit-process-file))
+
+  ;; Shells get this from mise's hook; without it every call from Emacs
+  ;; misses env_cache and re-runs `gh auth token' (~0.3s) from project mise.toml
+  ;; default value: `mise--call' ignores buffer-local `process-environment'
+  (setq-default process-environment
+                (cons (concat "__MISE_ENV_CACHE_KEY="
+                              (base64-encode-string
+                               (apply #'unibyte-string
+                                      (cl-loop repeat 32 collect (random 256)))
+                               t))
+                      (default-value 'process-environment)))
+
+  (global-mise-mode 1))
 
 (elpaca makefile-executor)
 
@@ -853,8 +723,8 @@ first, and wrap it in `wrap-str'."
 (repeat-mode 1)
 
 (elpaca gcmh
-  (setopt gcmh-high-cons-threshold (* 500 1000 1000) ; 500MB
-          gcmh-low-cons-threshold (* 16 1000 1000)   ; 16MB
+  (setopt gcmh-high-cons-threshold (* 1 500 1000 1000) ; 0.5GB
+          gcmh-low-cons-threshold (* 32 1000 1000)   ; 64MB
           gcmh-idle-delay 5
           gc-cons-percentage 0.2)
   (gcmh-mode))

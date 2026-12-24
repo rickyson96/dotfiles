@@ -1,10 +1,11 @@
 sort=-time
 layer=overlay
 background-color=#f0ece0
+max-history=100
 text-color=#242521
 width=350
 height=200
-border-size=2
+border-size=1
 border-color=#1f70af
 border-radius=15
 progress-color=source #375cc6
@@ -15,7 +16,7 @@ ignore-timeout=0
 max-visible=5
 output=eDP-1
 font=IosevraRelaxedNerdFont 10
-format=<span font="8" weight="light">%a</span>\n<span font="12" weight="bold" underline="low">%s</span>\n\n%b
+format=<span font="6" weight="light">%a</span>\n<span font="10" weight="bold" underline="low">%s</span>\n\n%b
 on-notify=exec mpv ~/Downloads/level-up-2-199574.mp3 --volume=60
 
 [urgency=low]
@@ -29,7 +30,10 @@ background-color=#ff8f88
 default-timeout=0
 
 [mode=do-not-disturb]
-invisible=1
+invisible=true
+
+[mode=do-not-disturb app-name=notify-send]
+invisible=false
 
 [category=mpd]
 default-timeout=2000

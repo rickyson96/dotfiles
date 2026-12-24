@@ -1,6 +1,6 @@
 # See https://wiki.hyprland.org/Configuring/Monitors/ -> ,mirror,eDP-1
 monitor=eDP-1,highres,250x1080,1.333,
-monitor=HDMI-A-1,preferred,290x312,1
+monitor=HDMI-A-1,preferred,0x0,1
 monitor=,preferred,0x0,1
 
 xwayland {
@@ -32,7 +32,7 @@ input {
 	resolve_binds_by_sym = true
 
     follow_mouse = 1
-	sensitivity = 1
+	sensitivity = 0.0 # -1.0 - 1.0, 0 means no modification.
 
     touchpad {
 		disable_while_typing = true
@@ -48,8 +48,6 @@ input {
 	tablet {
 		output = eDP-1
 	}
-
-    sensitivity = 0 # -1.0 - 1.0, 0 means no modification.
 }
 
 # ydotool
@@ -62,9 +60,9 @@ input {
 general {
     # See https://wiki.hyprland.org/Configuring/Variables/ for more
 
-    gaps_in = 5
-    gaps_out = 10
-    border_size = 2
+    gaps_in = 0
+    gaps_out = 0
+    border_size = 0
     col.active_border = rgba(33ccffee) rgba(00ff99ee) 45deg
     col.inactive_border = rgba(595959aa)
 
@@ -73,7 +71,7 @@ general {
 
 decoration {
     # See https://wiki.hyprland.org/Configuring/Variables/ for more
-    rounding = 10
+    rounding = 0
     
     blur {
         enabled = true
@@ -89,14 +87,14 @@ decoration {
 }
 
 animations {
-    enabled = yes
+    enabled = no
 
     # Some default animations, see https://wiki.hyprland.org/Configuring/Animations/ for more
 
     bezier = smallbounce, 0.05, 0.9, 0.1, 1.05
-	bezier = simple, .1,.95,1,1.11
-	bezier = overshoot, .05, .95, 0, 1.20
-	bezier = testB, .62,.35,0,1.85
+	bezier = simple, 0.1,0.95,1,1.11
+	bezier = overshoot, 0.05, 0.95, 0, 1.20
+	bezier = testB, 0.62,0.35,0,1.85
 
     animation = windows, 1, 1, overshoot
     animation = windowsOut, 1, 7, default, popin 80%
@@ -108,7 +106,7 @@ animations {
 
 dwindle {
     # See https://wiki.hyprland.org/Configuring/Dwindle-Layout/ for more
-    pseudotile = yes # master switch for pseudotiling. Enabling is bound to mainMod + P in the keybinds section below
+    # pseudotile = yes # master switch for pseudotiling. Enabling is bound to mainMod + P in the keybinds section below
     preserve_split = yes # you probably want this
 }
 
@@ -130,7 +128,19 @@ device {
     sensitivity = -0.5
 }
 
-windowrule = workspace 2, no_initial_focus, match:class: emacs
+device {
+	name = elan067d:00-04f3:3209-touchpad
+	sensitivity = 0.3
+}
+
+windowrule = workspace 2, class:emacs
+windowrule = noinitialfocus yes, match:class: emacs
+windowrule = workspace unset, match:title: org-capture-pop-frame
+windowrule = float, match:title: org-capture-pop-frame
+windowrule = workspace unset, match:initial_title: emacs-everywhere
+windowrule = float, match:initial_title: emacs-everywhere
+windowrule = float, match:title: satty
+windowrule = size 80%, match:title: satty
 
 # PIP Window Rule
 windowrule = float, match:title: Picture-in-Picture
@@ -145,8 +155,10 @@ $mainMod = SUPER
 # Example binds, see https://wiki.hyprland.org/Configuring/Binds/ for more
 bind = $mainMod, return, exec, foot
 bind = $mainMod, K, killactive,
-bind = $mainMod SHIFT, Q, exit, 
-bind = $mainMod, E, exec, thunar
+bind = $mainMod SHIFT, Q, exit,
+bind = $mainMod, D, exec, wayscriber -a
+bind = $mainMod, B, exec, thunar
+bind = $mainMod, E, exec, emacsclient --eval "(emacs-everywhere)"
 bind = $mainMod, F, togglefloating,
 bind = $mainMod, M, fullscreen, 1
 bind = $mainMod SHIFT, M, fullscreen
@@ -156,13 +168,16 @@ bind = $mainMod, O, exec, ~/.config/hypr/passmenu otp
 bind = $mainMod SHIFT, P, exec, ~/.config/hypr/passmenu copy
 bind = $mainMod SHIFT, U, exec, ~/.config/hypr/passmenu user copy
 bind = $mainMod SHIFT, O, exec, ~/.config/hypr/passmenu otp copy
+bind = $mainMod, Q, exec, hyprlock
 bind = $mainMod, S, pin
 # bind = $mainMod, P, pseudo, # dwindle
 bind = $mainMod, J, togglesplit,# dwindle
 bind = $mainMod, V, exec, cliphist list | fuzzel --width 80 --prompt " : " --dmenu | cliphist decode | wl-copy
 bind = $mainMod, W, exec, networkmanager_dmenu
-bind = $mainMod, T, exec, ~/.config/hypr/togglegaps
-bind = $mainMod SHIFT, V, exec, cliphist list | tofi --width 80% --height 70% --prompt-text "󰆏 : " | cliphist decode | xargs -0 wtype
+bind = $mainMod SHIFT, T, exec, ~/.config/hypr/togglegaps
+bind = $mainMod SHIFT, V, exec, cliphist list | fuzzel --width 80  --prompt "󰆏 : " --dmenu | cliphist decode | xargs -0 wtype
+bind = $mainMod, L, exec, ~/.config/hypr/linkmark-org-protocol
+bind = $mainMod, T, exec, xdg-open "org-protocol://capture?template=t"
 
 # Runner
 bind = $mainMod, space, exec, fuzzel
@@ -218,28 +233,32 @@ bind = $mainMod, END, exec, pidof hyprlock || hyprlock
 # Screenshot
 # hyprshot -r needs argument
 # seehttps://github.com/Gustash/Hyprshot/issues/66 
-bind = $mainMod, PRINT, exec, hyprshot -r - -m region | swappy -f -
+bind = $mainMod, PRINT, exec, hyprshot --raw - --mode region | satty -f) -
 bind = , PRINT, submap, prtscr
 
 submap = prtscr
 
-bind = , PRINT, exec, hyprshot -r - -m region | swappy -f -
+bind = , PRINT, exec, hyprshot --freeze --raw - --mode region | satty -f -
 bind = , PRINT, submap, reset
 
-bind = , w, exec, hyprshot -r - -m window | swappy -f -
+bind = , w, exec, hyprshot --freeze --raw - --mode window | satty -f -
 bind = , w, submap, reset
 
-bind = , a, exec, grim - | swappy -f -
+bind = , a, exec, grim - | satty -f -
 bind = , a, submap, reset
 
-bind = , m, exec, hyprshot -r - -m output | swappy -f -
+bind = , m, exec, hyprshot --freeze --raw - --mode output | satty -f -
 bind = , m, submap, reset
 
-bind = , q, exec, hyprshot -r - -m region | zbarimg PNG:- | cut -d: -f2- | head -c-1 | wl-copy
+bind = , q, exec, hyprshot --raw - --mode region | zbarimg PNG:- | cut -d: -f2- | head -c-1 | wl-copy
 bind = , q, submap, reset
 
-bind = , t, exec, hyprshot -r - -m region | tesseract stdin stdout | wl-copy
+bind = , t, exec, hyprshot --freeze --raw - --mode region | tesseract stdin stdout | wl-copy
 bind = , t, submap, reset
+
+bind = , v, exec, ~/.config/hypr/wf-record
+bind = , v, submap, reset
+
 
 bind = , c, exec, hyprpicker | wl-copy
 bind = , c, submap, reset
@@ -251,17 +270,65 @@ bind = , escape, submap, reset
 
 submap = reset
 
+# Inserts
+bind = $mainMod, i, submap, inserts
+
+submap = inserts
+
+bind = , d, exec, wtype	$(date '+%Y%m%d')
+bind = , d, submap, reset
+
+bind = , t, exec, wtype	$(date '+%Y%m%d-%H%M%S')
+bind = , t, submap, reset
+
+bind = , escape, submap, reset
+
+submap = reset
+
 # fn keys
-bindl = , XF86AudioMute, exec, pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindl = , XF86AudioMute, exec, ~/.config/hypr/volume-popup mute
 bindl = , XF86AudioMicMute, exec, pactl set-source-mute @DEFAULT_SOURCE@ toggle
-bindle = , XF86AudioLowerVolume, exec, pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindle = , XF86AudioRaiseVolume, exec, pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindle = , XF86AudioLowerVolume, exec, ~/.config/hypr/volume-popup down
+bindle = , XF86AudioRaiseVolume, exec, ~/.config/hypr/volume-popup up
 binde = , XF86MonBrightnessUp, exec, brightnessctl set +1%
 binde = , XF86MonBrightnessDown, exec, brightnessctl -n 1 set 1%-
 bindl = , XF86AudioPlay, exec, playerctl play
 bindl = , XF86AudioPause, exec, playerctl pause
 bindl = , XF86AudioNext, exec, playerctl next
 bindl = , XF86AudioPrev, exec, playerctl previous
+
+plugin {
+  hyprfocus {
+    enabled = yes
+    animate_floating = no
+    animate_workspacechange = no
+    focus_animation = flash
+      # Beziers for focus animations
+    bezier = bezIn, 0.5, 0.0, 1.0, 0.5
+    bezier = bezOut, 0.0, 0.5, 0.5, 1.0
+    bezier = overshot, 0.05, 0.9, 0.1, 1.05
+    bezier = smoothOut, 0.36, 0, 0.66, -0.56
+    bezier = smoothIn, 0.25, 1, 0.5, 1
+    bezier = realsmooth, 0.28, 0.29, 0.69, 1.08
+    bezier = easeInOutBack, 0.68, -0.6, 0.32, 1.6
+      # Flash settings
+    flash {
+      flash_opacity = 0.7
+      in_bezier = bezIn
+      in_speed = 0.5
+      out_bezier = bezOut
+      out_speed = 3
+    }
+      # Shrink settings
+    shrink {
+      shrink_percentage = 0.99
+      in_bezier = easeInOutBack
+      in_speed = 1.5
+      out_bezier = easeInOutBack
+      out_speed = 3
+    }
+  }
+}
 
 exec-once = wl-paste --type text --watch cliphist store
 exec-once = wl-paste --type image --watch cliphist store

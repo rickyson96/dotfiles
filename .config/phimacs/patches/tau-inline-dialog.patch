@@ -1,0 +1,54 @@
+--- a/packages/tau/public/index.html
++++ b/packages/tau/public/index.html
+@@ -88,6 +88,9 @@
+       <!-- Typing indicator (hidden, kept for JS reference) -->
+       <div class="typing-indicator hidden" id="typing-indicator"></div>
+ 
++      <!-- Extension dialogs dock here, above the composer, so the chat and sidebar stay usable -->
++      <div id="dialog-container" class="hidden"></div>
++
+       <!-- Input Area -->
+       <div class="input-area">
+         <div class="queued-messages hidden" id="queued-messages"></div>
+@@ -227,9 +230,6 @@
+     </form>
+   </div>
+ 
+-  <!-- Dialog Container -->
+-  <div id="dialog-container" class="hidden"></div>
+-
+   <!-- Scripts -->
+   <!-- Deferred classic scripts run before module scripts in document order,
+        so window.katex is available by the time app.js executes. -->
+--- a/packages/tau/public/styles/overlays.css
++++ b/packages/tau/public/styles/overlays.css
+@@ -3,18 +3,19 @@
+    Dialogs — glass sheet
+    ═══════════════════════════════════════════════════════ */
+ 
++/* Docked above the composer, not a modal: no backdrop, so the chat, the
++   sidebar and other agents stay reachable while a question is open. */
+ #dialog-container {
+-  position: fixed;
+-  inset: 0;
+-  background: rgba(0, 0, 0, 0.35);
+-  display: flex;
+-  align-items: center;
+-  justify-content: center;
+-  padding: 16px;
+-  z-index: 1000;
++  flex-shrink: 0;
++  padding: 8px 12px 0;
+   animation: fadeIn 0.15s;
+-  backdrop-filter: blur(16px);
+-  -webkit-backdrop-filter: blur(16px);
++}
++
++#dialog-container .dialog {
++  max-width: none;
++  width: auto;
++  max-height: 45dvh;
++  padding: 16px;
+ }
+ 
+ @keyframes fadeIn {

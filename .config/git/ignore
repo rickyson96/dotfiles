@@ -1,0 +1,23 @@
+/.agent-shell/
+mise.local.toml
+.mise.local.toml
+**/.claude/settings.local.json
+*tabspaces-session.el
+
+.config/qutebrowser/autoconfig.yml
+
+# pi coding agent: runtime state and secrets, never configuration.
+# Most of these live in ~/.pi/agent (not stowed), but are ignored
+# defensively in case an extension ever writes them into the checkout.
+/.pi/agent/auth.json
+/.pi/agent/sessions/
+/.pi/agent/missions/
+/.pi/agent/npm/
+/.pi/agent/git/
+/.pi/agent/*-cache.json
+/.pi/agent/models-store.json
+.pi/**/logs/
+.pi/**/node_modules/
+/ai-conversations/
+/.scratch/
+/.pi/

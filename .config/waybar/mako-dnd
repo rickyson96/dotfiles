@@ -1,0 +1,15 @@
+#!/bin/bash
+
+makoctl mode | grep -q 'do-not-disturb'
+IS_DND=$(($? == 0))
+
+if [ "$1" = "status" ]; then
+	if [ "$IS_DND" -eq 0 ]; then
+		jo text= tooltip="Notifications active" class=inactive
+	else
+		jo text=󰂛 tooltip="Notifications silenced" class=active
+	fi
+elif [ "$1" = "toggle" ]; then
+	makoctl mode -t do-not-disturb
+	pkill -RTMIN+10 waybar
+fi

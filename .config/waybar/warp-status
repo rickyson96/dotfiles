@@ -1,0 +1,15 @@
+#!/bin/bash
+PLAIN_STATUS=$(warp-cli status | grep Status)
+STATUS=$(echo "$PLAIN_STATUS" | grep Status | cut -d: -f2 | xargs echo 2>/dev/null)
+
+case "$STATUS" in
+"Disconnected")
+	jo class=disconnected tooltip="$PLAIN_STATUS"
+	;;
+"Connected")
+	jo class=connected tooltip="$PLAIN_STATUS"
+	;;
+"Connecting")
+	jo class=connecting tooltip="$PLAIN_STATUS"
+	;;
+esac

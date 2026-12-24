@@ -77,7 +77,7 @@ See `sql-password-wallet' for more details."
 (elpaca pg)
 (elpaca (pgmacs :host github :repo "emarsden/pgmacs"))
 
-(elpaca inf-mongo)
+(elpaca (inf-mongo :host github :repo "emacsattic/inf-mongo"))
 
 (require '+lang-sql-connections)
 (provide '+lang-sql)

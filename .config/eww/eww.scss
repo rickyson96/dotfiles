@@ -1,0 +1,41 @@
+* {
+  all: unset;
+  font-family: sans-serif;
+  font-size: 13px;
+}
+
+.volume-osd {
+  background-color: #242521;
+  color: #fcf7ef;
+  padding: 0 14px;
+  border-bottom: 1px solid #3a3a37;
+
+  .volume-icon {
+    font-size: 16px;
+    min-width: 22px;
+  }
+
+  scale {
+    min-width: 200px;
+
+    trough {
+      background-color: #3a3a37;
+      min-height: 4px;
+      border-radius: 2px;
+      margin: 0 4px;
+    }
+
+    highlight {
+      background-color: #fcf7ef;
+      border-radius: 2px;
+    }
+
+    slider {
+      background-color: #fcf7ef;
+      border-radius: 50%;
+      min-width: 10px;
+      min-height: 10px;
+      margin: -3px 0;
+    }
+  }
+}

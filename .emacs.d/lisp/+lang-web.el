@@ -40,13 +40,13 @@
     ;; (eval-after-load 'vue-ts-mode '(require 'smartparens-html))
     ))
 
-(elpaca lsp-tailwindcss
-  (setopt lsp-tailwindcss-add-on-mode t
-          lsp-tailwindcss-skip-config-check t
-          lsp-tailwindcss-major-modes '(vue-ts-mode jtsx-tsx-mode typescript-tsx-mode))
-  ;; (with-eval-after-load 'lsp
-  ;;   (add-to-list 'lsp-language-id-configuration `(,(rx ".vue" eol) . "")))
-  )
+;; (elpaca lsp-tailwindcss
+;;   (setopt lsp-tailwindcss-add-on-mode t
+;;           lsp-tailwindcss-skip-config-check t
+;;           lsp-tailwindcss-major-modes '(vue-ts-mode jtsx-tsx-mode typescript-tsx-mode))
+;;   ;; (with-eval-after-load 'lsp
+;;   ;;   (add-to-list 'lsp-language-id-configuration `(,(rx ".vue" eol) . "")))
+;;   )
 
 (defun ra/px-to-rem (px)
   "Convert PX to REM."

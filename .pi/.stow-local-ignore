@@ -1,0 +1,7 @@
+# Vendored package dependencies are resolved in-place from the dotfiles
+# checkout (settings.json points at the absolute path), so they must not be
+# linked into the stow target.
+node_modules
+
+# Runtime state written by extensions, not configuration.
+logs

@@ -14,7 +14,10 @@
 ;;; Code:
 
 (elpaca vertico
+  (setopt vertico-multiform-commands '())
+
   (vertico-mode)
+  (vertico-multiform-mode)
 
   (defun crm-indicator (args)
     (cons (format "[CRM%s] %s"
@@ -61,11 +64,38 @@
           register-preview-function #'consult-register-format
           xref-show-xrefs-function #'consult-xref
           xref-show-definitions-function #'consult-xref
-          consult-narrow-key "<")
+          consult-async-input-throttle 0.1
+          consult-async-input-debounce 0.05
+          consult-async-refresh-delay 0.05
+          consult-narrow-key "<"
+          consult-ripgrep-args "rg --hidden --glob=!.git --null --line-buffered --color=never --max-columns=1000 --path-separator /   --smart-case --no-heading --with-filename --line-number --search-zip")
 
   (add-hook 'completion-list-mode #'consult-preview-at-point-mode)
 
   (advice-add #'register-preview :override #'consult-register-window))
+
+(defvar consult-recent-xref--xref-history nil
+  "History for the `consult-recent-xref' results.")
+
+;;;###autoload
+(defun consult-recent-xref (&optional markers)
+  "Jump to a marker in MARKERS list (defaults to `xref--history'.
+
+The command supports preview of the currently selected marker position.
+The symbol at point is added to the future history."
+  (interactive)
+  (consult--read
+   (consult--global-mark-candidates
+    (or markers (flatten-list xref--history)))
+   :prompt "Go to Xref: "
+   :annotate (consult--line-prefix)
+   :category 'consult-location
+   :sort nil
+   :require-match t
+   :lookup #'consult--lookup-location
+   :history '(:input consult-recent-xref--xref-history)
+   :add-history (thing-at-point 'symbol)
+   :state (consult--jump-state)))
 
 (elpaca browser-hist
   (setq browser-hist-default-browser 'qutebrowser))
@@ -74,13 +104,12 @@
 
 (elpaca (consult-omni :host github :repo "armindarvish/consult-omni" :files (:defaults "sources/*.el"))
   (setopt consult-omni-sources-modules-to-load
-          (list 'consult-omni-apps
+         (list 'consult-omni-apps
                 'consult-omni-brave-autosuggest
                 'consult-omni-brave
                 'consult-omni-browser-history
                 'consult-omni-buffer
-                'consult-omni-calc
-                ;; 'consult-omni-consult-notes
+                'consult-omni-calc                ;; 'consult-omni-consult-notes
                 'consult-omni-dict
                 'consult-omni-elfeed
                 'consult-omni-fd
@@ -161,7 +190,13 @@
   (add-hook 'embark-collect-mode #'consult-preview-at-point-mode))
 
 (elpaca wgrep
-  (require 'wgrep))
+  (autoload 'wgrep-change-to-wgrep-mode "wgrep" "" t)
+  (with-eval-after-load 'grep
+    (ra/keymap-set grep-mode-map
+      "C-x C-q" #'wgrep-change-to-wgrep-mode)))
+
+(ra/keymap-set occur-mode-map
+  "C-x C-q" #'occur-edit-mode)
 
 (provide '+completion)
 ;;; +completion.el ends here

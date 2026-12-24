@@ -38,13 +38,13 @@
           `((("󰃭" "Agenda" "Org GTD Agenda" ,(##org-agenda nil "u" _&*))
              ("󱖟" "Process" "Org GTD Process Inbox" ,(##org-gtd-process-inbox))
              ("" "Edit" "Edit gtd inbox" ,(##find-file (file-name-concat org-directory "gtd/inbox.org" nil))))
-            (("" "Elfeed" "Browse elfeed" ,(##elfeed))
+            (("" "Elfeed" "Browse elfeed" ,(##elfeed _&*))
              ("" "Edit" "Edit elfeed-org" ,(##find-file (file-name-concat org-directory "elfeed.org" nil))))))
 
   (setopt dashboard-items '((projects . 5)
                             (agenda . 15)))
 
-  (setopt dashboard-startupify-list `( dashboard-insert-banner-title
+  (setopt dashboard-startupify-list '( dashboard-insert-banner-title
                                        dashboard-insert-newline
                                        dashboard-insert-navigator
                                        dashboard-insert-newline

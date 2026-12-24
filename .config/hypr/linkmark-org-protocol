@@ -1,0 +1,13 @@
+#!/bin/bash
+DMENU="fuzzel --dmenu"
+PROMPT="Bookmark Title: "
+
+URL=$(wl-paste)
+TITLE=$($DMENU --prompt-only "$PROMPT" --placeholder "$URL")
+
+if [[ -z $TITLE ]]; then
+	# Cancel if no title provided
+	exit 1
+fi
+
+xdg-open "org-protocol://capture?template=pl&url=$URL&title=$TITLE"

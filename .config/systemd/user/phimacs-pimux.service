@@ -1,0 +1,17 @@
+[Unit]
+Description=Phimacs pimux service (Pi agents outlive Emacs)
+Documentation=file://%h/opensource/phimacs/docs/lifecycle.md
+
+[Service]
+Type=simple
+Environment=PHIMACS_STATE_DIR=%h/.local/state/phimacs
+Environment=PHIMACS_PI=%h/.local/share/mise/installs/npm-earendil-works-pi-coding-agent/1.8.0/node_modules/@earendil-works/pi-coding-agent/dist/bundle/cli.js
+Environment=PI_CODING_AGENT_DIR=%h/.pi/agent
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/bin
+ExecStart=%h/opensource/phimacs/bin/phimacs --local service pimux
+# `phimacs stop` exits cleanly; only a crash restarts it.
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

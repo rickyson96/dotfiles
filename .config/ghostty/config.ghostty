@@ -1,0 +1,20 @@
+font-family = IosevraRelaxed Nerd Font
+font-size = 10
+
+window-padding-x = 10
+window-padding-y = 10
+
+foreground = 242521
+background = fcf7ef
+
+palette = 0=242521
+palette = 1=9f0d0f
+palette = 2=006f00
+palette = 3=a7601f
+palette = 4=375cc6
+palette = 5=9a456f
+palette = 6=1f70af
+palette = 7=fcf7ef
+
+palette-generate = true
+palette-harmonious = true

@@ -1,0 +1,24 @@
+#!/bin/bash
+
+case "${1:-}" in
+  up)
+    pactl set-sink-volume @DEFAULT_SINK@ +5%
+    ;;
+  down)
+    pactl set-sink-volume @DEFAULT_SINK@ -5%
+    ;;
+  mute)
+    pactl set-sink-mute @DEFAULT_SINK@ toggle
+    ;;
+esac
+
+VOLUME=$(pactl get-sink-volume @DEFAULT_SINK@ | grep -oP '\d+(?=%)' | head -1)
+MUTED=$(pactl get-sink-mute @DEFAULT_SINK@ | awk '{print ($2 == "yes") ? "true" : "false"}')
+
+eww update volume="$VOLUME" muted="$MUTED"
+eww open volume-window
+
+# Reset auto-close timer
+pkill -f "sleep.*&&.*eww close volume-window" 2>/dev/null
+(sleep 2 && eww close volume-window) &
+disown

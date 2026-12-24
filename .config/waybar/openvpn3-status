@@ -1,0 +1,70 @@
+#!/bin/bash
+
+STATUS=""
+
+check_status() {
+	SESSION_LIST=$(openvpn3 sessions-list)
+	if [[ "$SESSION_LIST" == "No sessions available" ]]; then
+		SESSION_STATUS="Disconnected"
+	else
+		SESSION_STATUS=$(echo "$SESSION_LIST" | grep -i status | cut -d: -f2 | xargs echo 2>/dev/null)
+	fi
+
+	if [[ "$SESSION_STATUS" == *"Disconnected"* ]]; then
+		STATUS="disconnected"
+	elif [[ "$SESSION_STATUS" == *"Web authentication required"* ]]; then
+		STATUS="authenticating"
+	elif [[ "$SESSION_STATUS" == *"Client connecting"* || "$SESSION_STATUS" == *"Configuration OK"* ]]; then
+		STATUS="connecting"
+	elif [[ "$SESSION_STATUS" == *"Client connected"* ]]; then
+		STATUS="connected"
+	else
+		STATUS="$SESSION_STATUS"
+	fi
+}
+
+check_status
+
+if [[ "$1" == "disconnect" ]]; then
+	openvpn3 session-manage --config xendit --disconnect
+fi
+
+if [[ "$1" != "act" ]]; then
+	case "$STATUS" in
+	disconnected | authenticating | connecting | connected)
+		jo class="$STATUS" tooltip="$SESSION_STATUS"
+		;;
+	*)
+		jo text="$STATUS" class="error" tooltip="$SESSION_STATUS"
+		;;
+	esac
+	exit 0
+fi
+
+case "$STATUS" in
+"disconnected")
+	openvpn3 session-start --config xendit
+	while true; do
+		PREV_STATUS="$STATUS"
+		sleep 1
+		check_status
+		echo "$PREV_STATUS"
+		echo "$STATUS"
+		pkill -RTMIN+11 waybar
+		if [[ "$STATUS" != "$PREV_STATUS" ]]; then
+			pkill -RTMIN+11 waybar
+		fi
+		if [[ "$STATUS" == "connected" ]]; then
+			break
+		fi
+	done
+	;;
+"connected")
+	openvpn3 session-manage --config xendit --disconnect
+	pkill -RTMIN+11 waybar
+	;;
+"authenticating")
+	URL=$(openvpn3 session-auth 2>&1 | grep -o 'https\?://[^ ]*')
+	xdg-open "$URL"
+	;;
+esac

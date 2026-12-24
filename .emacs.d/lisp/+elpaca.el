@@ -13,15 +13,15 @@
 
 ;;; Code:
 
-(defvar elpaca-installer-version 0.11)
+(defvar elpaca-installer-version 0.12)
 (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))
 (defvar elpaca-builds-directory (expand-file-name "builds/" elpaca-directory))
-(defvar elpaca-repos-directory (expand-file-name "repos/" elpaca-directory))
+(defvar elpaca-sources-directory (expand-file-name "sources/" elpaca-directory))
 (defvar elpaca-order '(elpaca :repo "https://github.com/progfolio/elpaca.git"
                               :ref nil :depth 1 :inherit ignore
                               :files (:defaults "elpaca-test.el" (:exclude "extensions"))
-                              :build (:not elpaca--activate-package)))
-(let* ((repo  (expand-file-name "elpaca/" elpaca-repos-directory))
+                              :build (:not elpaca-activate)))
+(let* ((repo  (expand-file-name "elpaca/" elpaca-sources-directory))
        (build (expand-file-name "elpaca/" elpaca-builds-directory))
        (order (cdr elpaca-order))
        (default-directory repo))
@@ -52,7 +52,51 @@
 (add-hook 'after-init-hook #'elpaca-process-queues)
 (elpaca `(,@elpaca-order))
 
-(setopt elpaca-queue-limit 10)
+(ra/with-eval-after-load-files '(elpaca consult embark marginalia)
+  (defvar-keymap embark-elpaca-map
+    :doc "Embark actions for Elpaca packages."
+    :parent embark-general-map
+    "i" #'elpaca-info
+    "u" #'elpaca-update
+    "f" #'elpaca-fetch
+    "r" #'elpaca-rebuild
+    "d" #'elpaca-delete
+    "b" #'elpaca-browse
+    "v" #'elpaca-visit
+    "l" #'elpaca-log
+    "t" #'elpaca-try)
+  (add-to-list 'embark-keymap-alist '(elpaca . embark-elpaca-map))
+
+  (cl-loop for cmd in '( elpaca-info elpaca-update
+                         elpaca-fetch elpaca-rebuild
+                         elpaca-delete elpaca-browse
+                         elpaca-visit)
+           do (add-to-list 'marginalia-command-categories (cons cmd 'elpaca)))
+
+  ;; elpaca-try uses `pkg MENU' as completion, which can't use our annotator
+  ;; luckily using builtin annotator works so we'll use that
+  (add-to-list 'marginalia-command-categories '(elpaca-try . elpaca-try))
+
+  (defun ra/marginalia-elpaca-annotation (candidate)
+    "Annotate Elpaca package CAND with status, source, and description."
+    (let* ((cand (string-split candidate " "))
+           (id (intern (car cand)))
+           (item (elpaca-menu-item id))
+           (e (elpaca-get id))
+           (status (if e (symbol-name (elpaca<-status e)) "available"))
+           (source (or (plist-get item :source) (cadr cand)))
+           (desc (or (plist-get item :description) "-")))
+      (marginalia--fields
+       (status :face 'marginalia-on :truncate 12)
+       (source :face 'marginalia-type :truncate 12)
+       (desc :face 'marginalia-documentation :truncate 1.0))))
+
+  (add-to-list 'marginalia-annotators
+               `(elpaca ,#'ra/marginalia-elpaca-annotation builtin none))
+  (add-to-list 'marginalia-annotators
+               `(elpaca-try builtin none)))
+
+(setopt elpaca-queue-limit 40)
 
 ;; (defun +elpaca-unload-seq (e) "Unload seq before continuing the elpaca build, then continue to build the recipe E."
 ;;        (and (featurep 'seq) (unload-feature 'seq t))
@@ -89,7 +133,7 @@
                           (noconfirm . "--noconfirm"))))
     (setq system-packages-use-sudo nil
           system-packages-package-manager 'yay
-          system-packages-noconfirm t))  )
+          system-packages-noconfirm t)))
 
 (provide '+elpaca)
 ;;; +elpaca.el ends here

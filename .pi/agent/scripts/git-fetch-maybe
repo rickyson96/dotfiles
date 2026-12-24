@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Fetch only when FETCH_HEAD is missing, empty, or older than 5 minutes; extra args replace --all.
+# A failed fetch still rewrites FETCH_HEAD, but empty, so empty means retry.
+# Not plain `git fetch`: on a branch with remote ".", that fetches locally, resets
+# FETCH_HEAD, and leaves origin stale.
+set -euo pipefail
+
+fetch_head=$(git rev-parse --git-path FETCH_HEAD)
+max_age_seconds=300
+
+if [[ -s $fetch_head ]]; then
+  age=$(($(date +%s) - $(stat -c %Y "$fetch_head")))
+  if ((age < max_age_seconds)); then
+    exit 0
+  fi
+fi
+
+if (($# == 0)); then
+  set -- --all
+fi
+exec git fetch "$@"

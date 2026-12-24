@@ -1,0 +1,33 @@
+#!/bin/bash
+PLAIN_STATUS=$(tailscale status --json 2>/dev/null | jq -r '.BackendState // "Stopped"')
+
+if [[ "$1" != "act" ]]; then
+	case "$PLAIN_STATUS" in
+	"Stopped")
+		jo class=disconnected tooltip="Tailscale: $PLAIN_STATUS"
+		;;
+	"Running")
+		jo class=connected tooltip="Tailscale: $PLAIN_STATUS"
+		;;
+	"Starting")
+		jo class=connecting tooltip="Tailscale: $PLAIN_STATUS"
+		;;
+	*)
+		jo class=error text="$PLAIN_STATUS" tooltip="Tailscale: $PLAIN_STATUS"
+		;;
+	esac
+	exit 0
+fi
+
+CMD=""
+case "$PLAIN_STATUS" in
+"Stopped")
+	CMD=up
+	;;
+"Running")
+	CMD=down
+	;;
+esac
+
+tailscale "$CMD"
+pkill -RTMIN+12 waybar

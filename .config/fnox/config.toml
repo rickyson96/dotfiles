@@ -1,0 +1,6 @@
+[providers]
+pass = { type = "password-store", prefix = "fnox/" }
+pass-root = { type = "password-store" }
+
+[secrets]
+MISE_GITHUB_TOKEN = { provider = "pass-root", value = "github.com/rickyson96^forge" }

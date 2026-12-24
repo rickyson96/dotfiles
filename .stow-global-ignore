@@ -26,3 +26,9 @@ README.org
 
 .stowrc
 .dir-locals.el
+__pycache__
+
+^/AGENTS.md
+^/docs
+^/\.scratch
+^/ai-conversations

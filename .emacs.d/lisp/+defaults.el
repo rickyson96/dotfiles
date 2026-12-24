@@ -31,8 +31,8 @@
         read-process-output-max (* 4 1024 1024)
         process-adaptive-read-buffering nil
 
-        ;; Make \\[universal-argument] on `browse-url' opens `eww'
-        browse-url-secondary-browser-function #'eww-browse-url
+        duplicate-line-final-position -1
+        duplicate-region-final-position -1
 
         shell-command-prompt-show-cwd t
         find-file-visit-truename t
@@ -99,6 +99,31 @@
     (ra/keymap-set vundo-mode-map
       "h" #'vundo-backward
       "t" #'vundo-forward)))
+
+(define-advice copy-from-above-command (:around (func &optional arg) comment)
+  (if (equal current-prefix-arg '(4))
+      (progn
+        (funcall func)
+        (save-excursion
+          (forward-line 0)
+          (let ((ln (line-number-at-pos (point))))
+            (backward-char)
+            (skip-chars-backward "\n\t ")
+            (unless (= (line-number-at-pos) ln)
+              (comment-line 1)))))
+    (funcall func arg)))
+
+(define-advice duplicate-dwim (:around (func &optional arg) comment)
+  (if (not (equal current-prefix-arg '(4)))
+      (funcall func arg)
+    (funcall func)
+    (save-excursion
+      (forward-line 0)
+      (let ((ln (line-number-at-pos (point))))
+        (backward-char)
+        (skip-chars-backward "\n\t ")
+        (unless (= (line-number-at-pos) ln)
+          (comment-line 1))))))
 
 (provide '+defaults)
 ;;; +defaults.el ends here

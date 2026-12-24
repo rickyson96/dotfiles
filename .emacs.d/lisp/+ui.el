@@ -26,8 +26,8 @@
 (horizontal-scroll-bar-mode -1)
 
 (setopt use-default-font-for-symbols nil
-        face-font-rescale-alist '(("-cdac$" . 1.1)
-                                  ("Sarasa" . 1.3)))
+        face-font-rescale-alist '(("-cdac$" . 1.0)
+                                  ("Sarasa" . 1.2)))
 
 ;; Test fonts
 ;; aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -54,8 +54,8 @@
   "Set font configurations. FRAME determine the frame to set the font"
   (set-face-font 'default "monospace-10" frame)
   ;; (set-fontset-font "fontset-default" 'unicode (font-spec :family "monospace") frame 'prepend)
-  ;; (dolist (charset '(kana han cjk-misc hangul kanbun bopomofo))
-  ;;    (set-fontset-font "fontset-default" charset
+  ;; (dolist  '(kana han cjk-misc hangul kanbun bopomofo))
+  ;;    (set--font "fontset-default" charset
   ;;                      (font-spec :family "Sarasa Term SC")
   ;;                      frame 'prepend))
   )
@@ -76,31 +76,53 @@
       (set-face-attribute 'default nil :height 100)
       (set-face-attribute 'fixed-pitch nil :height 100))))
 
+(define-minor-mode ra/small-font-mode
+  "Toggle big font mode."
+  :init-value nil
+  :global t
+  :lighter " SMALL"
+  (when ra/big-font-mode
+    (ra/big-font-mode -1))
+  (if ra/small-font-mode
+      (progn
+        (set-face-attribute 'default nil :height 80)
+        (set-face-attribute 'fixed-pitch nil :height 80))
+    (progn
+      (set-face-attribute 'default nil :height 100)
+      (set-face-attribute 'fixed-pitch nil :height 100))))
+
 (add-hook 'after-make-frame-functions #'ra/set-font)
 
 (elpaca ligature
-  (ligature-set-ligatures 'prog-mode '("<---" "<--"  "<<-" "->>" "<-" "->" "-->" "--->" "<->" "<-->" "<--->" "<---->" "<!--"
-                                       "<==" "<===" "<=" "=>" "=>>" "==>" "===>" ">=" "<=>" "<==>" "<===>" "<====>" "<!---"
-                                       "<~~" "<~" "~>" "~~>" "::" ":::" "==" "!=" "===" "!=="
-                                       ":=" ":-" ":+" "<*" "<*>" "*>" "<|" "<|>" "|>" "+:" "-:" "=:" "<******>" "++" "+++"))
+  (ligature-set-ligatures t '("<---" "<--"  "<<-" "->>" "<-" "->" "-->" "--->" "<->" "<-->" "<--->" "<---->" "<!--"
+                              "<==" "<===" "<=" "=>" "=>>" "==>" "===>" ">=" "<=>" "<==>" "<===>" "<====>" "<!---"
+                              "<~~" "<~" "~>" "~~>" "::" ":::" "==" "!=" "===" "!=="
+                              ":=" ":-" ":+" "<*" "<*>" "*>" "<|" "<|>" "|>" "+:" "-:" "=:" "<******>" "++" "+++"))
   (global-ligature-mode 1))
 
 (elpaca nerd-icons
   (setopt nerd-icons-scale-factor 1
           nerd-icons-font-family "IosevraRelaxed Nerd Font"))
 
+(elpaca visual-fill-column
+  ;; modern width, always set-able using \\[set-fill-column] (C-x f)
+  (setopt fill-column 120
+		  visual-fill-column-enable-sensible-window-split t)
+  (add-hook 'visual-line-mode-hook #'visual-fill-column-for-vline))
+
 (elpaca (hl-todo :depth nil)
   (global-hl-todo-mode 1))
 (elpaca consult-todo)
 
-(elpaca (ef-themes :tag "1.11.0")
+(elpaca ef-themes
   (setopt ef-themes-mixed-fonts t
           ef-themes-variable-pitch-ui t
           ef-themes-headings ; read the manual's entry or the doc string
-          (quote ((0 bold variable-pitch 1.2)
-                  (1 bold variable-pitch 1.2)
-                  (2 bold variable-pitch 1.1)
-                  (t bold variable-pitch))))
+          (quote ((0 variable-pitch 1.3)
+                  (1 variable-pitch 1.3)
+                  (2 variable-pitch 1.2)
+                  (3 variable-pitch 1.1)
+                  (t variable-pitch 1))))
 
   (with-eval-after-load 'org
     (set-face-attribute 'org-quote nil :slant 'italic))
@@ -157,31 +179,50 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
           doom-modeline-total-line-number t
           doom-modeline-buffer-encoding 'nondefault))
 
-(elpaca spacious-padding
-  (setopt spacious-padding-widths '( :internal-border-width 15
-                                     :header-line-width 4
-                                     :mode-line-width 3
-                                     :tab-width 4
-                                     :right-divider-width 10
-                                     :scroll-bar-width 1))
-
-  (add-hook 'after-make-frame-functions
-            (lambda (frame)
-              (let-alist (json-read-from-string
-                          (shell-command-to-string "hyprctl -j getoption animations:enabled"))
-                (spacious-padding-mode (if (= .int 1) 1 -1)))
-
-              (setq spacious-padding--internal-border-width 0
-                    spacious-padding--right-divider-width 0))))
+;; (elpaca spacious-padding
+;;   (setopt spacious-padding-widths '( :internal-border-width 15
+;;                                      :header-line-width 4
+;;                                      :mode-line-width 3
+;;                                      :tab-width 4
+;;                                      :right-divider-width 10
+;;                                      :scroll-bar-width 1))
+;;
+;;   (add-hook 'after-make-frame-functions
+;;             (lambda (frame)
+;;               (let-alist (json-read-from-string
+;;                           (shell-command-to-string "hyprctl -j getoption animations:enabled"))
+;;                 (spacious-padding-mode (if (equal .bool t) 1 -1)))
+;;
+;;               (setq spacious-padding--internal-border-width 0
+;;                     spacious-padding--right-divider-width 0))))
 
 (elpaca (dired-plus :host github :repo "emacsmirror/dired-plus" :main "dired+.el"))
 
-(elpaca (dirvish :host github :repo "alexluigit/dirvish"
-                 :remotes ("hlissner" :repo "hlissner/dirvish"))
+(defvar ra/dirvish-hide-details-attributes
+  '(subtree-state nerd-icons collapse))
+(defvar ra/dirvish-hide-details-previous-attributes
+  nil)
+
+(define-minor-mode ra/dirvish-hide-details-mode
+  "Toggle dirvish-hide-details"
+  :init-value nil
+  :lighter " Dirvish-Hide-Details"
+  :global t
+  (if ra/dirvish-hide-details-mode
+      (progn
+        (setq ra/dirvish-hide-details-previous-attributes dirvish-attributes)
+        (setq dirvish-attributes ra/dirvish-hide-details-attributes)
+        (revert-buffer))
+    (setq dirvish-attributes ra/dirvish-hide-details-previous-attributes)
+    (revert-buffer)))
+
+(elpaca (dirvish :host github :repo "latiagertrutis/dirvish")
   (dirvish-override-dired-mode)
   (dirvish-peek-mode)
   (setopt dirvish-quick-access-entries '(("h" "~/"                          "Home")
                                          ("d" "~/Downloads/"                "Downloads")
+                                         ("v" "~/Videos/"                   "Videos")
+                                         ("p" "~/Pictures/"                 "Pictures")
                                          ("m" "/mnt/"                       "Drives")
                                          ("t" "~/.local/share/Trash/files/" "TrashCan")
                                          (". ." "~/.dotfiles"               "Dotfiles")
@@ -209,6 +250,7 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
 
     "$" #'eshell
     "M-$" #'eshell
+    "(" #'ra/dirvish-hide-details-mode
 
     "y" #'dirvish-yank-menu ; `dired-show-file-type' is accessible from `dirfish-file-info-menu'
     "N" #'dirvish-narrow    ; `dired-do-man' is less used command
@@ -224,15 +266,15 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
     "f" #'dired-do-find-marked-files
     "F" #'dirvish-file-info-menu))
 
+(with-eval-after-load 'image-dired
+  (setopt image-dired-cmd-create-thumbnail-options '("-s" "%w" "-o" "%t" "%f")
+          image-dired-cmd-create-standard-thumbnail-options '("-s" "%w" "-o" "%t" "%f")
+          image-dired-cmd-create-thumbnail-program "vipsthumbnail"))
+
 (elpaca diredfl
   (add-hook 'dired-mode-hook #'diredfl-mode)
   (add-hook 'dirvish-directory-view-mode #'diredfl-mode)
   (with-eval-after-load 'diredfl (set-face-attribute 'diredfl-dir-name nil :bold t)))
-
-(elpaca iscroll
-  (mapc (lambda (x)
-          (add-hook x #'iscroll-mode))
-        '(org-mode-hook)))
 
 (elpaca page-break-lines
   (setopt page-break-lines-modes '( emacs-lisp-mode lisp-mode scheme-mode compilation-mode outline-mode
@@ -296,7 +338,28 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
           indent-bars-highlight-current-depth '(:pattern "." :blend 1) ; pump up the BG blend on current
           indent-bars-display-on-blank-lines t))
 
-(elpaca emojify)
+(elpaca emojify
+  (setq emojify-emoji-set "twemoji-v2")
+
+  (with-eval-after-load 'vertico
+    (defvar +vertico-transform-functions nil)
+
+    (cl-defmethod vertico--format-candidate :around
+      (cand prefix suffix index start &context ((not +vertico-transform-functions) null))
+      (dolist (fun (ensure-list +vertico-transform-functions))
+        (setq cand (funcall fun cand)))
+      (cl-call-next-method cand prefix suffix index start))
+
+    (defun +vertico-emojify-candidate (cand)
+      "Fix emojify candidates."
+      (emojify-string cand))
+
+    (mapcar (##add-to-list 'vertico-multiform-commands
+                           `(,% grid (+vertico-transform-functions . +vertico-emojify-candidate)))
+            '(emojify-insert-emoji
+              slack-insert-emoji
+              ra/slack-do-slack-insert-emoji-on-type
+              slack-message-add-reaction))))
 (elpaca emojify-logos)
 
 (elpaca prism)
@@ -306,6 +369,13 @@ Taken from: https://protesilaos.com/emacs/ef-themes#h:19c549dc-d13f-45c4-a727-36
     (treemacs-resize-icons 16)))
 (elpaca treemacs-magit)
 (elpaca project-treemacs)
+
+;; (elpaca (lemon :host codeberg :repo "emacs-weirdware/lemon")
+;;   (setopt lemon-monitors '(((lemon-battery)
+;;                             (lemon-cpu-linux :display-opts '(:sparkline (:type gridded :lower-bound 0.0 :upper-bound 100.0)))
+;;                             (lemon-memory-linux)
+;;                             (lemon-time :display-opts '(:format "%a %b %d %H:%M")))))
+;;   (lemon-mode 1))
 
 (provide '+ui)
 ;;; +ui.el ends here

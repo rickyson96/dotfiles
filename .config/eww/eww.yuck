@@ -1,0 +1,30 @@
+(defvar volume 50)
+(defvar muted "false")
+
+(defwidget volume-osd []
+  (box :class "volume-osd"
+       :orientation "h"
+       :space-evenly false
+       :spacing 10
+    (label :class "volume-icon"
+           :text {muted == "true" ? "󰝟" :
+                  volume > 66 ? "󰕾" :
+                  volume > 33 ? "󰖀" : "󰕿"})
+    (scale :class "volume-slider"
+           :value {muted == "true" ? 0 : volume}
+           :min 0
+           :max 150
+           :orientation "h"
+           :onchange "pactl set-sink-volume @DEFAULT_SINK@ {}%")))
+
+(defwindow volume-window
+  :monitor 0
+  :geometry (geometry :x "0"
+                      :y "4px"
+                      :width "280px"
+                      :height "36px"
+                      :anchor "top center")
+  :stacking "overlay"
+  :exclusive false
+  :focusable false
+  (volume-osd))

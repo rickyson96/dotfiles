@@ -27,7 +27,19 @@
   (corfu-popupinfo-mode)
   (setopt tab-always-indent 'complete
           corfu-cycle t
-          corfu-popupinfo-delay (cons nil 0.3)))
+          corfu-popupinfo-delay (cons nil 0.3))
+
+  (with-eval-after-load 'corfu
+    (global-completion-preview-mode)
+
+    (setopt completion-preview-minimum-symbol-length 2
+            completion-preview-idle-delay 0.02)
+
+    (ra/keymap-set 'completion-preview-active-mode-map
+      "M-n" #'completion-preview-next-candidate
+      "M-p" #'completion-preview-prev-candidate
+      "<remap> <forward-word>" #'completion-preview-insert-word
+      "<remap> <forward-sexp>" #'completion-preview-insert-sexp)))
 
 (elpaca cape
   (add-hook 'completion-at-point-functions #'cape-dabbrev 50))
@@ -41,16 +53,75 @@
   (add-hook 'eshell-mode-hook #'capf-autosuggest-mode)
   (add-hook 'comint-mode-hook #'capf-autosuggest-mode))
 
-(elpaca corfu-terminal
-  (unless (display-graphic-p)
-    (corfu-terminal-mode +1)))
-
 (setopt eldoc-documentation-strategy #'eldoc-documentation-default
         ;; Set eldoc to only show single line on minibuffer
         ;; I use eldoc mainly to show function signature.
         ;; In depth documentation should only be show when requested.
         eldoc-echo-area-use-multiline-p 1
         eldoc-echo-area-display-truncation-message nil)
+
+(elpaca dumb-jump
+  (add-hook 'xref-backend-functions #'dumb-jump-xref-activate)
+  (setopt dumb-jump-force-searcher 'rg
+          ;; use completion-read instead of a separate buffer with candidates
+          xref-show-definitions-function #'xref-show-definitions-completing-read)
+
+  (with-eval-after-load 'dumb-jump
+    ;; for CSS with -- as prefixes: css vars all starts with space
+    (add-to-list 'dumb-jump-find-rules '(:language "javascript" :type "variable" :supports ("ag" "grep" "rg" "git-grep") :regex "[^a-zA-Z0-9\\?\\*-(]JJJ\\j"))))
+
+(defmacro ra/xref-dumb-jump--wrap (body)
+  "force xref dumb-jump"
+  `(let ((xref-backend-functions '(dumb-jump-xref-activate t)))
+     ,body))
+
+(defun ra/xref-dumb-jump-find-definition (identifier)
+  "Run `xref-find-definitions' with `dumb-jump' as the backend"
+  (interactive (list (ra/xref-dumb-jump--wrap
+                      (xref--read-identifier "Find definitions of: "))))
+  (ra/xref-dumb-jump--wrap
+   (xref-find-definitions identifier)))
+
+(defun ra/xref-dumb-jump-find-references (identifier)
+  "Run `xref-find-references' with `dumb-jump' as the backend"
+  (interactive (list (ra/xref-dumb-jump--wrap
+                      (xref--read-identifier "Find definitions of: "))))
+  (ra/xref-dumb-jump--wrap
+   (xref-find-references identifier)))
+
+(defun ra/xref-dumb-jump-find-apropos (identifier)
+  "Run `xref-find-apropos' with `dumb-jump' as the backend"
+  (interactive (list (read-string
+                      "Search for pattern (word list or regexp): "
+                      nil 'xref--read-pattern-history
+                      (ra/xref-dumb-jump--wrap
+                       (xref-backend-identifier-at-point
+                        (xref-find-backend))))))
+  (ra/xref-dumb-jump--wrap
+   (xref-find-apropos identifier)))
+
+(elpaca deadgrep
+  (with-eval-after-load 'deadgrep
+    (ra/keymap-set deadgrep-mode-map
+      "C-<return>" #'deadgrep-visit-result-other-window
+      ;; loweracse all keys on deadgrep
+      "s" #'deadgrep-search-term
+      "t" #'deadgrep-cycle-search-type
+      "c" #'deadgrep-cycle-search-case
+      "f" #'deadgrep-cycle-files
+      "d" #'deadgrep-directory
+      "i" #'deadgrep-incremental)))
+
+;; The idea comes from https://stegosaurusdormant.com/emacs-ripgrep/
+;; problem is that I have issues with eat terminal, might need to fix it before we can use this
+;; (with-eval-after-load 'grep
+;;   (when (executable-find "rg")
+;;     (mapc (## grep-apply-setting (car %1) (cdr %1))
+;;           '((grep-find-command . ("rg --line-number --with-filename --no-heading --regexp='' $(git rev-parse --show-toplevel || pwd)" . 57))))))
+
+(with-eval-after-load 'occur
+  (ra/keymap-set occur-mode-map "C-x C-q" #'occur-edit-mode)
+  (ra/keymap-set occur-edit-mode-map "C-x C-q" #'occur-cease-edit))
 
 (elpaca lsp-mode
   (setopt lsp-idle-delay 0.3
@@ -112,17 +183,21 @@
 
 (elpaca consult-lsp)
 
-(with-eval-after-load 'eglot
-  (setopt eglot-autoshutdown t
-          eglot-stay-out-of '(flymake))
-  (add-hook 'eglot-managed-mode-hook #'ra/tempel-setup-capf)
-  (add-hook 'eglot-managed-mode-hook #'ra/tiny-setup-capf)
-  (add-hook 'eglot-managed-mode-hook (##add-hook 'flymake-diagnostic-functions #'eglot-flymake-backend nil t))
-  (set-face-attribute 'eglot-highlight-symbol-face nil :underline t))
-
-(elpaca (eglot-booster :host github :repo "jdtsmith/eglot-booster")
+(elpaca flymake)
+(elpaca jsonrpc)
+;; (elpaca project)
+(elpaca eldoc)
+(elpaca eglot
   (with-eval-after-load 'eglot
-    (eglot-booster-mode 1)))
+    (setopt eglot-autoshutdown t
+            eglot-stay-out-of '(flymake))
+    (add-hook 'eglot-managed-mode-hook #'ra/tempel-setup-capf)
+    (add-hook 'eglot-managed-mode-hook #'ra/tiny-setup-capf)
+    (add-hook 'eglot-managed-mode-hook #'flymake-mode)
+    (add-hook 'eglot-managed-mode-hook (##add-hook 'flymake-diagnostic-functions #'eglot-flymake-backend nil t))
+    (set-face-attribute 'eglot-highlight-symbol-face nil :underline t)))
+
+(elpaca dape)
 
 (cl-defun apheleia-lsp-organize-import-formatter (&key buffer scratch callback stdin &allow-other-keys)
   (with-current-buffer buffer
@@ -159,7 +234,7 @@
   (let ((inhibit-message t))
     (with-current-buffer scratch
       (ignore-errors
-       (python-fix-imports))))
+        (python-fix-imports))))
   (funcall callback))
 
 (elpaca apheleia
@@ -167,7 +242,7 @@
   (with-eval-after-load 'apheleia-formatters
     (mapc (lambda (x)
             (add-to-list 'apheleia-formatters x))
-          '((eslint . ("apheleia-npx" "eslint" "--fix" "--stdin"))
+          '((eslint . ("apheleia-npx" "eslint" "--fix" file))
             (eslintd . ("eslint_d" "--fix-to-stdout" "--stdin" "--stdin-filename" filepath))
             (lsp-format . apheleia-lsp-formatter)
             (lsp-organize . apheleia-lsp-organize-import-formatter)
@@ -175,7 +250,7 @@
             (biome-check . ("apheleia-npx" "biome" "check" "--write" "--stdin-file-path" filepath))))
     (setf (alist-get 'gofumpt apheleia-formatters) '("gofumpt" "-extra"))
 
-    (setf (alist-get 'typescript-ts-mode apheleia-mode-alist) '(biome-check))
+    (setf (alist-get 'typescript-ts-mode apheleia-mode-alist) '(eslint prettier-typescript))
     (setf (alist-get 'tsx-ts-mode apheleia-mode-alist) '(eslintd prettier-typescript))
     (setf (alist-get 'python-ts-mode apheleia-mode-alist) '(pyflakes black isort))
     (setf (alist-get 'go-ts-mode apheleia-mode-alist) '(gofumpt goimports))
@@ -218,13 +293,6 @@ Taken from tempel's readme"
 (elpaca aggressive-indent
   (global-aggressive-indent-mode 0))
 
-;; (elpaca flymake-flycheck
-;;   ;; (add-hook 'flymake-mode-hook 'flymake-flycheck-auto)
-;;
-;;   (with-eval-after-load 'flymake-flycheck
-;;     (dolist (checkers '(javascript-eslint))
-;;       (add-to-list 'flycheck-disabled-checkers checkers))))
-
 (elpaca eldoc-box)
 
 (elpaca imenu-extra)
@@ -241,9 +309,21 @@ with IMENU-PATTERN"
                       (add-hook ',hook #',sym)))))
 
 (elpaca tiny
+  ;; copied by studying `tempel-expand'
+  (defun ra/tiny-capf ()
+    "Completion that mimics `tiny-expand'"
+    (require 'tiny)
+    (when (tiny-mapconcat-parse)
+      (list tiny-beg tiny-end
+            (list (buffer-substring-no-properties tiny-beg tiny-end))
+            :exclusive 'no
+            :exit-function
+            (##when (eq %2 'finished) (tiny-expand)))))
+
   (defun ra/tiny-setup-capf ()
     "Setup capf to try tiny first "
-    (add-hook 'completion-at-point-functions #'tiny-expand -90 t))
+    (add-hook 'completion-at-point-functions #'ra/tiny-capf -90 t))
+
   (ra/tiny-setup-capf)
   (add-hook 'conf-mode-hook #'ra/tiny-setup-capf)
   (add-hook 'prog-mode-hook #'ra/tiny-setup-capf)

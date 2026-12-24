@@ -27,6 +27,7 @@
 
 [core]
 	pager = delta
+	excludesFile = "~/.config/git/ignore"
 
 [interactive]
 	pager = delta --color-only --diff-so-fancy
@@ -41,10 +42,10 @@
     colorMoved = default
 
 [url "git@bitbucket.org:"]
-	 insteadOf = "https://bitbucket.org"
+	 insteadOf = "https://bitbucket.org/"
 
 [url "git@github.com:"]
-	 insteadOf = "https://github.com"
+	 insteadOf = "https://github.com/"
 
 [rerere]
 	enabled = true
@@ -59,3 +60,5 @@
 [alias]
 	crypt = git-crypt
 	when-merged = git-when-merged
+[log]
+	date = rfc-local

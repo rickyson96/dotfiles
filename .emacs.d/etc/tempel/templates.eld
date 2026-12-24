@@ -34,7 +34,10 @@ emacs-lisp-mode
 
 org-mode
 
-(nsrc & "#+NAME: " p n "#+begin_src " p n r n "#+end_src"
+(name & "#+name: " p)
+(nsrc & "#+name: " p n "#+begin_src " p n r n "#+end_src"
+      :post (org-edit-src-code))
+(example & "#+begin_example " p n r n "#+end_example"
  :post (org-edit-src-code))
 
 
@@ -60,6 +63,11 @@ markdown-mode
 (details "<details><summary>" p "</summary>" n
          q n
          "</details>")
+
+
+js-ts-mode jtsx-jsx-mode
+(esldn "// eslint-disable-next-line " p)
+(read "readline" p)
 
 
 typescript-ts-mode
@@ -188,3 +196,9 @@ sql-mode
 (ie "IF EXISTS ")
 (ct "CREATE TABLE " (t ine) (p "table_name") "(" n> q n ");")
 (dt "DROP TABLE " (t ie) (p "table_name") ";" q)
+
+
+conf-toml-mode :when (string-match-p (rx "mise" (opt ".local") ".toml" eos) (file-name-nondirectory (buffer-file-name)))
+(env "[env]" n>
+     "_.file = '.env'" n>
+     "_.path = ['{{config_root}}/node_modules/.bin']" q)

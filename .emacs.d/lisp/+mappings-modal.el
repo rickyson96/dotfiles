@@ -12,8 +12,10 @@
 ;; Tried:
 ;;   Meow: very good, especially `beacon-mode', but not working
 ;;         great with puni, and missing mwim navigation goodies
+;;         (look at https://github.com/meow-edit/meow/blob/master/TUTORIAL.org)
+;;         we could maybe use (setq meow--kbd-* #'puni-*)
 ;;   XFK: it's so hard to make it work with my muscle memory. It feels
-;;         like `meow' integrates better withemcas ecosystem
+;;         like `meow' integrates better with emcas ecosystem
 
 
 ;;; Code:
@@ -29,6 +31,13 @@
                    (?/ "/" . "/")))
       (embrace-add-pair (car lst) (cadr lst) (cddr lst))))
   (add-hook 'markdown-mode-hook 'embrace-markdown-mode-hook))
+
+(defun ra/meow-next-thing-or-extend (thing type n)
+  "run `meow-next-thing', extend if called with `universal-argument'"
+  (if (equal current-prefix-arg '(4))
+      (thread-first (meow--make-selection `(expand . ,type) (point) (point))
+                    (meow--select t)))
+  (meow-next-thing thing type n))
 
 ;;;###autoload
 (defun ra/meow-block-to-block (arg)
@@ -64,6 +73,93 @@
     (insert str)))
 
 ;;;###autoload
+(defun ra/meow-right-or-expand (arg)
+  "`meow-right', but expand on expansion and don't change the expansion type."
+  (interactive "P")
+  (let ((current-prefix-arg nil))
+    (if arg
+      (meow-right-expand)
+    (meow-right))))
+
+;;;###autoload
+(defun ra/meow-left-or-expand (arg)
+  "`meow-left', but expand on expansion and don't change the expansion type."
+  (interactive "P")
+  (let ((current-prefix-arg nil))
+    (if arg (meow-left-expand) (meow-left))))
+
+;;;###autoload
+(defun ra/meow-next-or-expand (arg)
+  "`meow-next', but expand on expansion and don't change the expansion type."
+  (interactive "P")
+  (unless (equal '(expand . char) (meow--selection-type))
+    (meow--cancel-selection))
+  (let ((current-prefix-arg nil))
+    (pcase arg
+      ('(4) (meow-next-expand 1))
+      ('(8) (goto-char (point-max)))
+      (_ (meow-next (prefix-numeric-value arg))))))
+
+;;;###autoload
+(defun ra/meow-prev-or-expand (arg)
+  "`meow-prev', but expand on expansion and don't change the expansion type."
+  (interactive "P")
+  (unless (equal 'expand (car (meow--selection-type)))
+    (meow--cancel-selection))
+  (cond
+   ((meow--with-universal-argument-p arg)
+    (goto-char (point-min)))
+   (t
+    (setq this-command #'previous-line)
+    (meow--execute-kbd-macro meow--kbd-backward-line))))
+
+(defun ra/meow-forward-list ()
+  (interactive)
+  (condition-case err
+      (ra/meow-next-thing-or-extend 'list 'list 1)
+    (scan-error
+     (backward-up-list)
+     (ra/meow-next-thing-or-extend 'list 'list 1))))
+
+(defun ra/meow-backward-list ()
+  (interactive)
+  (condition-case err
+      (ra/meow-next-thing-or-extend 'list 'list -1)
+    (scan-error
+     (backward-up-list)
+     (ra/meow-next-thing-or-extend 'list 'list -1))))
+
+(defun ra/meow-mwim-beginning ()
+  (interactive)
+  (require 'mwim)
+  (if (not (bolp))
+      (mwim-beginning)
+    (when (meow--selection-type) (previous-line))
+    (mwim-beginning-of-line))
+  (unless (equal '(expand . line) (meow--selection-type))
+    (meow--cancel-selection)
+    (thread-first
+      (meow--make-selection '(expand . line) (pos-eol) (point) t)
+      (meow--select t))))
+
+(defun ra/meow-mwim-end ()
+  (interactive)
+  (require 'mwim)
+  (if (not (eolp))
+      (mwim-end)
+    (when (meow--selection-type) (next-line))
+    (mwim-end-of-line))
+  (unless (equal '(expand . line) (meow--selection-type))
+    (meow--cancel-selection)
+    (thread-first
+      (meow--make-selection '(expand . line) (pos-bol) (point) t)
+      (meow--select t))))
+
+(defmacro ra/meow--cancel-sel-cmd (fn-or-interactive-spec &rest body)
+  "like `ra/cmd-2', but runs `meow--cancel-selection' first"
+  `(ra/cmd-2 ,fn-or-interactive-spec (meow--cancel-selection) ,@body))
+
+;;;###autoload
 (defun meow-setup ()
   (el-patch-defun meow-change-save ()
     (interactive)
@@ -82,12 +178,14 @@
          (meow--switch-state 'insert)))))
 
   (setq meow-cheatsheet-layout meow-cheatsheet-layout-dvorak)
+  (setopt meow--kbd-raise-sexp #'puni-raise)
   (ra/keymap-set mode-specific-map
-    "?" #'meow-cheatsheet)
-  (meow-motion-overwrite-define-key
-   ;; custom keybinding for motion state
+    "?" #'meow-cheatsheet) ;; test
+  ;; custom keybinding for motion state
+  (meow-motion-define-key
    '("<escape>" . ignore)
-   '("SPC" . "H-SPC"))
+   '("SPC" . nil)
+   '("M-SPC" . meow-keypad))
   (ra/keymap-set meow-keypad-state-keymap
     "C-g" #'meow-keypad-quit)
   (meow-normal-define-key
@@ -101,47 +199,47 @@
    '("3" . meow-expand-3)
    '("2" . meow-expand-2)
    '("1" . meow-expand-1)
-   '("a" . meow-append)
-   '("A" . meow-open-below)
+   '("a" . ra/meow-mwim-beginning)
+   '("A" . meow-M-x)
    '("b" . meow-back-word)
    '("B" . meow-back-symbol)
    '("c" . meow-change-save)
    '("C" . ra/meow-yank-grab)
    '("d" . meow-delete)
    '("D" . meow-backward-delete)
-   '("e" . meow-line)
+   '("e" . ra/meow-mwim-end)
    '("E" . meow-goto-line)
-   `("f" . ,(cmd! (meow--cancel-selection) (call-interactively #'embark-dwim)))
+   `("f" . ,(ra/meow--cancel-sel-cmd embark-dwim))
    '("F" . embark-act)
    '("g" . meow-cancel-selection)
    '("G" . meow-grab)
-   '("h" . meow-left)
-   '("H" . meow-left-expand)
+   '("h" . ra/meow-left-or-expand)
+   '("H" . ignore)
    '("i" . meow-insert)
    '("I" . meow-open-above)
    '("j" . meow-join)
-   `("J" . ,(cmd! (meow-join -1)))
+   `("J" . ,(cmd!! meow-join -1))
    '("k" . meow-kill)
    '("K" . meow-save)
-   '("l" . meow-till)
-   '("L" . meow-find)
+   '("l" . ignore)
+   '("L" . ignore)
    '("m" . meow-mark-word)
    '("M" . meow-mark-symbol)
-   '("n" . meow-next)
-   '("N" . meow-next-expand)
-   '("o" . meow-block)
-   '("O" . ra/meow-block-to-block)
-   '("p" . meow-prev)
-   '("P" . meow-prev-expand)
-   '("q" . meow-quit)
+   '("n" . ra/meow-next-or-expand)
+   '("N" . ra/meow-forward-list)
+   '("o" . meow-open-below)
+   '("O" . ra/switch-window)
+   '("p" . ra/meow-prev-or-expand)
+   '("P" . ra/meow-backward-list)
+   '("q" . meow-quit) ;;potential remove
    '("r" . meow-replace)
    '("R" . meow-swap-grab)
    '("s" . meow-search)
    `("S" . embrace-commander)
-   '("t" . meow-right)
-   '("T" . meow-right-expand)
-   '("u" . meow-undo)
-   '("U" . undo-fu-only-redo)
+   '("t" . ra/meow-right-or-expand)
+   '("T" . ignore)
+   '("u" . meow-block)
+   '("U" . ra/meow-block-to-block)
    '("v" . meow-page-down)
    '("V" . meow-page-up)
    '("w" . meow-next-word)
@@ -150,15 +248,17 @@
    '("X" . meow-sync-grab)
    '("y" . meow-yank)
    '("Y" . meow-yank-pop)
-   '("z" . meow-reverse)
+   `("z" . meow-reverse)
    '("Z" . meow-pop-selection)
+   `("C-z" . ,(ra/meow--cancel-sel-cmd avy-goto-char-timer))
    '("'" . ra/meow-kmacro)
-   '("/" . meow-visit)
+   '("/" . meow-undo)
+   '("?" . undo-fu-only-redo)
    '("\"" . meow-end-or-call-kmacro)
    '("-" . negative-argument)
    '("_" . meow-universal-argument)
-   '(";" . meow-M-x)
-   '(":" . eval-expression)
+   '(";" . meow-comment)
+   '(":" . agent-shell)
    '("," . meow-bounds-of-thing)
    '("." . meow-inner-of-thing)
    '("<" . meow-beginning-of-thing)
@@ -166,9 +266,11 @@
    '("!" . ra/shell-command)
    '("#" . eat-project-other-window)
    '("$" . ra/eshell-or-project-eshell)
-   '("%" . anzu-query-replace-regexp)
+   '("%" . meow-query-replace)
    '("<escape>" . ignore))
-
+  (set-face-attribute 'meow-position-highlight-number nil :background "#005000" :foreground "#fcf7ef")
+  (add-to-list 'meow-grab-fill-commands #'anzu-query-replace-regexp)
+  (add-to-list 'meow-grab-fill-commands #'anzu-query-replace)
   (setopt meow-expand-hint-remove-delay 0
           meow-use-clipboard t))
 
@@ -204,17 +306,9 @@ BEACON: toggle kmacro state using `meow-beacon-start' and `meow-end-or-call-kmac
       (remove-hook 'macrostep-mode-hook #'ra/meow--macrostep-hook-function)))
 
   (with-eval-after-load "macrostep" (ra/meow--setup-macrostep t))
-  (add-hook 'ediff-mode-hook #'meow-motion-mode))
+  (add-hook 'ediff-mode-hook #'meow-motion-mode)
 
-;; (elpaca xah-fly-keys
-;; (setopt xah-fly-use-control-key nil
-;;         xah-fly-use-meta-key nil)
-;; (require 'xah-fly-keys)
-;; (xah-fly-keys-set-layout "dvorak")
-;; (xah-fly-keys 1)
-;; (ra/keymap-set xah-fly-command-map
-;;   "F" 'undo-fu-only-redo)
-;; )
+  (add-to-list 'meow-mode-state-list '(agent-shell-diff-mode . motion)))
 
 (provide '+mappings-modal)
 ;;; +mappings-modal.el ends here

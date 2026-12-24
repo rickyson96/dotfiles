@@ -1,0 +1,4 @@
+#!/bin/bash
+# Selects the real state, Pi and systemd supervisor, then runs the checkout's launcher.
+. "$HOME/.config/phimacs/environment.sh"
+exec "$HOME/opensource/phimacs/bin/phimacs" "$@"

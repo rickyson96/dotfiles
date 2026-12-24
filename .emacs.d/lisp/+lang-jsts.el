@@ -27,23 +27,26 @@
     (setq-local electric-pair-pairs (append electric-pair-pairs pairs))
     (setq-local electric-pair-text-pairs (append electric-pair-text-pairs pairs))))
 
-(add-to-list 'auto-mode-alist `(,(rx "." (opt (or "m" "c")) (or "j" "t") "s" eos) . typescript-ts-mode))
+(add-to-list 'auto-mode-alist `(,(rx "." (opt (or "m" "c")) "ts" eos) . typescript-ts-mode))
+(add-to-list 'auto-mode-alist `(,(rx "." (opt (or "m" "c")) "js" eos) . js-ts-mode))
+
 (dolist (actions '(apheleia-mode
                    ;; lsp-deferred
                    eglot-ensure
                    ;; combobulate-mode
                    ;; ra/setup-extra-pair-typescript
-                   treesitter-context-mode
+                   ;treesitter-context-mode
                    ))
-  (add-hook 'typescript-ts-base-mode-hook actions))
+  (add-hook 'typescript-ts-base-mode-hook actions)
+  (add-hook 'js-ts-mode-hook actions))
 
 (elpaca jtsx
-  (add-hook 'elpaca-after-init-hook (##progn
-                                      (add-to-list 'auto-mode-alist `(,(rx ".tsx" eos) . jtsx-tsx-mode))
-                                      (add-to-list 'auto-mode-alist `(,(rx ".jsx" eos) . jtsx-jsx-mode))
-                                      (add-to-list 'auto-mode-alist `(,(rx ".ts" eos) . jtsx-typescript-mode))))
+  (add-to-list 'auto-mode-alist `(,(rx ".tsx" eos) . jtsx-tsx-mode))
+  (add-to-list 'auto-mode-alist `(,(rx ".jsx" eos) . jtsx-jsx-mode))
+  (add-to-list 'auto-mode-alist `(,(rx ".ts" eos) . jtsx-typescript-mode))
 
-  (add-to-list 'treesitter-context--supported-mode 'jtsx-typescript-mode)
+  ;; (with-eval-after-load 'treesitter-context
+  ;;   (add-to-list 'treesitter-context--supported-mode 'jtsx-typescript-mode))
 
   (setopt jtsx-enable-jsx-electric-closing-element t
           jtsx-enable-jsx-element-tags-auto-sync t
@@ -61,10 +64,30 @@
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
-               '(((typescript-ts-mode :language-id "typesrcipt")) .
+               '(((typescript-ts-mode :language-id "typescript")
+                  (js-ts-mode :language-id "javascript")) .
                  ("typescript-language-server" "--stdio"
                   :initializationOptions
-                  ( :preferences
+                  ( :tsserver (:fallbackPath "/home/randerson/.local/lib/node_modules/typescript/lib")
+                    :preferences
+                    ( :importModuleSpecifierPreference "relative"
+                      :includeInlayEnumMemberValueHints nil
+                      :includeInlayFunctionLikeReturnTypeHints nil
+                      :includeInlayFunctionParameterTypeHints nil
+                      :includeInlayParameterNameHints "none" ; "none" | "literals" | "all"
+                      :includeInlayParameterNameHintsWhenArgumentMatchesName nil
+                      :includeInlayPropertyDeclarationTypeHints nil
+                      :includeInlayVariableTypeHints nil
+                      :includeInlayVariableTypeHintsWhenTypeMatchesName nil
+                      :quotePreference "single")))))
+  (add-to-list 'eglot-server-programs
+               '(((typescript-tsx-mode :language-id "typescriptreact")
+                  (jtsx-tsx-mode :language-id "typescriptreact")
+                  (tsx-ts-mode :language-id "typescriptreact")) .
+                 ("rass" "tsx"
+                  :initializationOptions
+                  ( :tsserver (:fallbackPath "/home/randerson/.local/lib/node_modules/typescript/lib")
+                    :preferences
                     ( :importModuleSpecifierPreference "relative"
                       :includeInlayEnumMemberValueHints nil
                       :includeInlayFunctionLikeReturnTypeHints nil
@@ -146,9 +169,14 @@
   (add-hook 'typescript-ts-base-mode-hook 'flycheck-jest-setup))
 
 (elpaca (flymake-jsts :host github :repo "orzechowskid/flymake-jsts")
-  (add-hook 'typescript-ts-base-mode-hook #'flymake-jsts-biome-enable))
+  (add-hook 'typescript-ts-base-mode-hook (##when (and (buffer-file-name)
+                                                       (locate-dominating-file (buffer-file-name) "biome.json"))
+                                            (flymake-jsts-biome-enable))))
 
-(elpaca jsdoc)
+(elpaca jsdoc
+  (with-eval-after-load 'jsdoc
+    (defalias #'jsdoc-insert (symbol-function 'jsdoc))
+    (fmakunbound #'jsdoc)))
 
 (elpaca ts-comint)
 

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Emacs runs this from any project; the mise shim would pick that project's Node.
+exec mise x node@24 -- node "$HOME/opensource/phimacs/packages/pimux/bin/pimux" "$@"

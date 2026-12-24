@@ -1,0 +1,16 @@
+[Unit]
+Description=Phimacs Tau (phone view of pimux agents) behind tailscale serve
+Wants=phimacs-pimux.service
+After=phimacs-pimux.service
+
+[Service]
+Type=simple
+ExecStart=%h/.config/phimacs/tau
+ExecStartPost=/usr/bin/tailscale serve --bg --https=443 http://127.0.0.1:6200
+# Removes only this port's handler, not other serve config.
+ExecStopPost=-/usr/bin/tailscale serve --https=443 off
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

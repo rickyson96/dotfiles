@@ -18,17 +18,73 @@
 (setopt focus-follows-mouse t
         mouse-autoselect-window t
         ;; split window should split horizontally on laptop's fullscreen
-        split-width-threshold 120
+        split-width-threshold 110
+        ;; with only side and dedicated windows left, a new frame is the alternative
+        split-height-threshold 0
 
         pixel-scroll-precision-large-scroll-height 30
         pixel-scroll-precision-use-momentum t
         pixel-scroll-precision-interpolate-page t
         pixel-scroll-precision-interpolation-factor 1.0
-        scroll-margin 0
-        scroll-conservatively 1000
-        scroll-preserve-screen-position 1)
+        scroll-margin 2
+        scroll-conservatively 101
+        scroll-preserve-screen-position t)
 
-(pixel-scroll-precision-mode 1)
+(defun ra/golden-scroll ()
+  (let ((line (round (* 0.618 (window-body-height nil 'remap)))))
+    line))
+
+(defun ra/golden-scroll-up (n)
+  (interactive "^P")
+  (if (eq this-command #'scroll-other-window)
+      (scroll-up-command)
+    (next-line (ra/golden-scroll))))
+
+(defun ra/golden-scroll-down (n)
+  (interactive "^P")
+  (if (eq this-command #'scroll-other-window-down)
+      (scroll-down-command)
+    (previous-line (ra/golden-scroll))))
+
+(ra/keymap-set (current-global-map)
+  "<remap> <scroll-up-command>" #'ra/golden-scroll-up
+  "<remap> <scroll-down-command>" #'ra/golden-scroll-down)
+
+(elpaca ultra-scroll
+  (ultra-scroll-mode 1))
+
+(elpaca pulsar
+  (ra/keymap-set (current-global-map)
+    "C-x l" #'pulsar-pulse-line
+    "C-x L" #'pulsar-highlight-permanently-dwim)
+
+  (setopt pulsar-delay 0.05
+          pulsar-iterations 5
+          pulsar-face 'pulsar-generic
+          pulsar-region-face 'pulsar-yellow
+          pulsar-highlight-face 'pulsar-cyan)
+
+  (with-eval-after-load 'pulsar
+    (add-hook 'next-error-hook #'pulsar-pulse-line)
+    (add-to-list 'pulsar-pulse-functions #'ra/golden-scroll-up)
+    (add-to-list 'pulsar-pulse-functions #'ra/golden-scroll-down)
+    (add-to-list 'pulsar-pulse-functions #'switchy-window)
+    (add-to-list 'pulsar-pulse-functions #'avy-goto-char-timer)
+    (add-to-list 'pulsar-pulse-functions #'tab-bar-switch-to-tab)
+    (add-to-list 'pulsar-pulse-functions #'tab-bar-new-tab))
+
+  (ra/with-eval-after-load-files '(ef-themes pulsar)
+    (ef-themes-with-colors
+      (cl-loop for pulsar-face-alist in `((pulsar-generic . ,bg-completion)
+                                          (pulsar-red . ,bg-red-subtle)
+                                          (pulsar-green . ,bg-added-faint)
+                                          (pulsar-yellow . ,bg-changed-faint)
+                                          (pulsar-blue . ,bg-blue-subtle)
+                                          (pulsar-magenta . ,bg-magenta-subtle)
+                                          (pulsar-cyan . ,bg-cyan-subtle))
+               do (set-face-attribute (car pulsar-face-alist) nil :background (cdr pulsar-face-alist)))))
+
+  (pulsar-global-mode 1))
 
 (defun ra/give-buffer-to-other-window (window)
   "Give current buffer to the targeted window.
@@ -186,7 +242,10 @@ Use `ra/ace-window-prefix' if there's more than two windows."
     (select-window mru-window)))
 
 (elpaca switchy-window
-  (setq switchy-window-delay 1)
+  (setopt switchy-window-delay 1.5)
+  (with-eval-after-load 'switchy-window
+    (ra/keymap-set switchy-window-minor-mode-map
+      "M-o" #'switchy-window))
   (switchy-window-minor-mode 1))
 
 ;; (defun ra/avy-select-window-as-mru ()
@@ -214,6 +273,12 @@ the mru window using `ra/avy-select-window-as-mru'."
             (next-window)                    ; fall back to next window
             (next-window nil nil 'visible))))
 
+;;;###autoload
+(defun ra/setf-display-buffer-alist (condition &optional action)
+  "uses `setf' and `alist-get' to set `display-buffer-alist' in place."
+  (declare (indent defun))
+  (setf (alist-get condition display-buffer-alist nil nil #'equal) action))
+
 (setopt switch-to-buffer-obey-display-actions t ; Sane `switch-to-buffer'
         switch-to-buffer-in-dedicated-window 'pop
         ;; TODO function for `display-buffer-alist'
@@ -224,6 +289,10 @@ the mru window using `ra/avy-select-window-as-mru'."
                                (,(rx bol "*Man " (1+ nonl) eol)
                                 (display-buffer-reuse-mode-window)
                                 (mode . Man-mode))
+                               (,(rx bol "Claude Agent @ " (1+ nonl) eol)
+                                (display-buffer-reuse-mode-window)
+                                (mode . agent-shell-mode)
+                                (inhibit-same-window . t))
                                (,(rx bol "*" (0+ nonl) "eshell" (0+ nonl) "*" eol)
                                 (display-buffer-in-direction)
                                 (direction . bottom)
@@ -269,7 +338,11 @@ the mru window using `ra/avy-select-window-as-mru'."
                                (,(rx bol "*plz-see-" (0+ nonl) "*" eol)
                                 (display-buffer-in-side-window)
                                 (side . right)
-                                (slot . 2))))
+                                (slot . 2))
+                               (,(rx bol "*docker-" (1+ nonl) eol)
+                                (display-buffer-in-direction)
+                                (direction . bottom)
+                                (window-height . ,(##fit-window-to-buffer % 10 1)))))
 
 (with-eval-after-load '+mappings
   (add-hook 'ra/keyboard-quit-hook #'ra/eldoc-window-delete))

@@ -15,9 +15,22 @@ fundle plugin 'jorgebucaran/autopair.fish'
 fundle plugin 'PatrickF1/fzf.fish'
 fundle plugin 'jorgebucaran/nvm.fish'
 # fundle plugin 'oh-my-fish/plugin-pyenv'
+fundle plugin 'jorgebucaran/replay.fish'
 fundle plugin 'reitzig/sdkman-for-fish'
 
 fundle init
+
+# Fish Title
+function fish_title
+    # Looks like ~/d/fish: git log
+    # or /e/apt: fish
+    set -l argTitle ""
+    if test -n "$argv"
+        set argTitle ": $argv"
+    end
+
+    echo "$(fish_prompt_pwd_dir_length=1 prompt_pwd) $argTitle - fish";
+end
 
 fish_add_path --universal ~/bin
 fish_add_path --universal ~/.local/bin
@@ -55,19 +68,28 @@ abbr --add rmdir rmdirtrash
 if status is-interactive
     # Commands to run in interactive sessions can go here
     starship init fish | source
-    direnv hook fish | source
+    # direnv hook fish | source
+    atuin init fish | source
     # atuin init fish | source
-    rbenv init - | source
+    # rbenv init - | source
 end
 
 # Created by `pipx` on 2023-11-23 18:52:18
 set PATH $PATH /home/rickyson/.local/bin
+
+# Ghostel fish - add to ~/.config/fish/config.fish:
+string match -qr '^ghostel(,|$)' -- "$INSIDE_EMACS"; and source "$EMACS_GHOSTEL_PATH/etc/shell/ghostel.fish"
 
 if test -e ~/.asdf/asdf.fish
     source ~/.asdf/asdf.fish
     if not test -e ~/.config/fish/completions/asdf.fish
         mkdir -p ~/.config/fish/completions; and ln -s ~/.asdf/completions/asdf.fish ~/.config/fish/completions
     end
+end
+
+if test -x (which fnox)
+    export FNOX_DAEMON=on
+    fnox activate fish | source
 end
 
 if test -x (which mise)

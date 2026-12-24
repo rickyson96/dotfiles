@@ -1,0 +1,13 @@
+diff --git a/packages/tau/public/index.html b/packages/tau/public/index.html
+index d265d25..32222bd 100644
+--- a/packages/tau/public/index.html
++++ b/packages/tau/public/index.html
+@@ -5,7 +5,7 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+   <title>Tau</title>
+   <link rel="icon" type="image/png" href="icons/tau-192.png">
+-  <link rel="manifest" href="manifest.json">
++  <link rel="manifest" href="manifest.json" crossorigin="use-credentials">
+   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+   <meta name="apple-mobile-web-app-capable" content="yes">
+   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

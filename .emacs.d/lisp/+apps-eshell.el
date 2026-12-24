@@ -32,7 +32,9 @@
                                eshell-hist eshell-ls
                                eshell-pred eshell-rebind
                                eshell-script ; eshell-smart
-                               eshell-tramp eshell-unix
+                               eshell-term
+                               ;; eshell-tramp
+                               eshell-unix
                                eshell-xtra eshell-prompt)
         eshell-where-to-jump 'after
         eshell-review-quick-commands 'not-even-short-output
@@ -69,13 +71,13 @@
   (autoload #'global-fish-completion-mode "fish-completion")
   (global-fish-completion-mode 1))
 
-;; (elpaca eshell-atuin
-;;   (setopt eshell-atuin-history-format "%->110c %-<50i %t + %d (%r ago) - %e"
-;;           eshell-atuin-search-fields '(time duration command relativetime directory exit))
-;;   (eshell-atuin-mode 1)
-;;   (with-eval-after-load 'em-hist
-;;     (ra/keymap-set eshell-hist-mode-map
-;;       "<remap> <eshell-previous-matching-input>"  #'eshell-atuin-history)))
+(elpaca eshell-atuin
+  (setopt eshell-atuin-history-format "%->80c %-<50i %t + %d (%r ago) - %e"
+          eshell-atuin-search-fields '(time duration command relativetime directory exit))
+  (eshell-atuin-mode 1)
+  (with-eval-after-load 'em-hist
+    (ra/keymap-set eshell-hist-mode-map
+      "<remap> <eshell-previous-matching-input>"  #'eshell-atuin-history)))
 
 ;; Prompts
 
@@ -126,6 +128,7 @@
                                           ([up]             . eshell-previous-matching-input-from-input)
                                           ([down]           . eshell-next-matching-input-from-input)))
   (add-hook 'meow-insert-enter-hook (lambda () (when (eq major-mode 'eshell-mode)
+                                                 (eshell-lock-local-map t)
                                                  (eshell-lock-local-map nil))))
   (add-hook 'meow-insert-exit-hook (lambda () (when (eq major-mode 'eshell-mode)
                                                 (eshell-lock-local-map t))))

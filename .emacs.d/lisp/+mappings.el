@@ -110,6 +110,18 @@ Taken from: http://endlessparentheses.com/emacs-narrow-or-widen-dwim.html"
         (eshell-hist--new-items (if eshell-hist--new-items eshell-hist--new-items)))
     (call-interactively #'eshell-command)))
 
+;; commenting add lisp features from `comment-dwim-2'
+;; also discussed with claude
+;; TODO this still not support dwim comment on elisp
+;; it should use combination of `mark-sexp', `backward-sexp', `up-list'
+;; also can use `comment-beginning' if inside comment
+;; also exact-region should behave dwim style unless `C-u', i.e.: it should comment
+;; until parentheses matches
+(defvar ra/comment-modes-prefer-exact-region
+  '(lisp-data-mode clojure-mode clojure-ts-mode racket-mode scheme-mode hy-mode)
+  "Modes that prefer exact region instead of whole region.
+Lisp-y mode can leave unbalanced parentheses if commenting on whole lines")
+
 (defun ra/comment-dwim-on-region (&optional p)
   "Dwim style comment on region. Do nothing when region is inactive.
 
@@ -117,25 +129,30 @@ By default, it will comment whole line,
 with \\[universal-argument], it will only comment selected region
 with \\[universal-argument] -, it will uncomment the region"
   (comment-normalize-vars)
-  (when-let ((beg (use-region-beginning))
-             (end (use-region-end))
-             (comment-fn (if (< (prefix-numeric-value p) 0)
-                             #'uncomment-region
-                           #'comment-or-uncomment-region)))
-    (unless p
-      (setq beg (save-excursion
+  (let* ((exact-region-p (equal p '(4)))
+         (mode-exact-region-p (if (derived-mode-p ra/comment-modes-prefer-exact-region)
+                                  (not exact-region-p)
+                                exact-region-p))
+         (beg (if mode-exact-region-p
+                  (use-region-beginning)
+                (save-excursion
                   (goto-char (region-beginning))
-                  (line-beginning-position)))
-      (setq end (save-excursion
+                  (line-beginning-position))))
+         (end (if mode-exact-region-p
+                  (use-region-end)
+                (save-excursion
                   (goto-char (region-end))
                   (line-end-position))))
+         (comment-fn (if (< (prefix-numeric-value p) 0)
+                         #'uncomment-region
+                       #'comment-or-uncomment-region)))
     (funcall comment-fn beg end)))
 
 (setopt comment-style 'extra-line
         comment-empty-lines 'eol)
 
 ;;;###autoload
-(defun ra/comment-dwim (&optional p)
+(define-advice comment-dwim (:around (orig-fn &optional p) ra/commnet-dwim)
   "Custom comment-dwim style
 With region active: call `ra/comment-dwim-on-region'
 With \\[universal-argument] -: delete comment (a.k.a `comment-kill')
@@ -150,15 +167,16 @@ Without prefix: comment line (a.k.a `comment-line')"
     ('(4) (comment-indent t))
     ('nil (if (save-excursion (beginning-of-line) (not (looking-at "\\s-*$")))
               (comment-line 1)
-            (comment-dwim nil)))
-    ((pred numberp) (comment-line p))))
+            (funcall orig-fn nil)))
+    ((pred numberp) (comment-line p))
+    (_ (funcall orig-fn p))))
 
 ;;;###autoload
 (defun ra/cmd-or-project-cmd (cmd project-cmd)
   "Interactively run CMD or PROJECT-CMD based on whether current file is in
 project or not"
   (if (project-current)
-      (call-interactively project-cmd)
+     (call-interactively project-cmd)
     (call-interactively cmd)))
 
 ;;;###autoload
@@ -166,6 +184,11 @@ project or not"
   "Run `project-eshell' on project, else run `eshell'. Force `eshell' with \\[universal-argument]."
   (interactive "P")
   (ra/cmd-or-project-cmd #'eshell (if p #'eshell #'project-eshell)))
+
+(defun ra/ghostel-or-ghostel-project (&optional p)
+  "Run `ghostel-project' on project, else run `ghostel'. Force `ghostel' with \\[universal-argument]."
+  (interactive "P")
+  (ra/cmd-or-project-cmd #'ghostel (if p #'ghostel #'ghostel-project)))()
 
 ;;;###autoload
 (defun ra/find-file (&optional arg)
@@ -234,29 +257,31 @@ doesn't find overlay"
     (isearch-resume search-string nil nil t search-string case-fold-search)))
 
 (elpaca selected
-  (selected-global-mode 1)
   (setopt selected-ignore-modes '(magit-status-mode diff-mode magit-revision-mode magit-log-mode))
   (with-eval-after-load 'multiple-cursors
     (add-hook 'multiple-cursors-mode-hook #'selected-off))
-  (ra/keymap-set selected-keymap
-    "~" #'ra/transient-string-inflection
-    "u" #'crux-upcase-region
-    "d" #'crux-downcase-region
-    "e" #'ra/eval-region
-    "w" #'kill-ring-save
-    "=" #'count-words-region
-    "c" #'crux-capitalize-region
-    "k" #'kill-region
-    "r" #'ra/replace-region-with-kill
-    "R" #'ra/replace-region-with-consult-yank-pop
-    "," #'iedit-mode
-    "'" #'er/expand-region
-    "t" #'transpose-mark
-    "s" #'ra/isearch-from-region
-    "C-s" #'ra/isearch-from-region
-    "C-r" #'ra/isearch-from-region
-    "q" #'selected-off
-    "SPC" #'iedit-rectangle-mode))
+  (with-eval-after-load 'selected
+    (ra/keymap-set selected-keymap
+      "~" #'ra/transient-string-inflection
+      "u" #'crux-upcase-region
+      "d" #'crux-downcase-region
+      "e" #'ra/eval-region
+      "w" #'kill-ring-save
+      "=" #'count-words-region
+      "c" #'crux-capitalize-region
+      "k" #'kill-region
+      "r" #'ra/replace-region-with-kill
+      "R" #'ra/replace-region-with-consult-yank-pop
+      "," #'iedit-mode
+      "'" #'er/expand-region
+      "t" #'transpose-mark
+      "s" #'ra/isearch-from-region
+      "C-s" #'ra/isearch-from-region
+      "C-r" #'ra/isearch-from-region
+      "q" #'selected-off
+      "SPC" #'iedit-rectangle-mode))
+
+  (selected-global-mode 1))
 
 (with-eval-after-load 'kmacro
   (defalias 'kmacro-insert-macro #'insert-kbd-macro)
@@ -275,6 +300,7 @@ doesn't find overlay"
   "M-g" #'consult-goto-line)
 
 (ra/keymap-set search-map
+  "g" #'deadgrep
   "d" #'consult-fd
   "p" #'consult-ripgrep ; search (p)roject
   "l" #'consult-line
@@ -308,8 +334,8 @@ doesn't find overlay"
   "c" #'puni-convolute
   "|" #'puni-split
   "t" #'puni-transpose
-  "d" #'crux-duplicate-current-line-or-region
-  "D" #'crux-duplicate-and-comment-current-line-or-region
+  "d" #'duplicate-dwim
+  "D" #'copy-from-above-command
   "j" #'join-line
   "J" #'crux-top-join-line
   "." #'mc/mark-all-like-this-dwim
@@ -346,18 +372,20 @@ doesn't find overlay"
   "f" #'elfeed
   "m" #'consult-man
   "n" #'denote-open-or-create
-  "d" #'dashboard-open
-  "D" #'docker
+  "d" #'docker
+  "D" #'dashboard-open
   "b" #'bluetooth-list-devices
-  "a" #'ra/calendar
+  "a" #'org-timegrid-week
+  "A" #'ra/org-timegrid-week
   "e" #'mu4e
-  "s" #'daemons
+  "S" #'daemons
+  "s" #'ra/slack-transient
   "RET" #'mediator-open
   "'" #'proced)
 
 (defvar-keymap ra/eval-map
   :doc "Keymap for evaluating elisp code"
-  ":" #'eval-expression
+  ":" #'ra/eval-expression
   "b" #'eval-buffer
   "e" #'eval-last-sexp
   "d" #'eval-defun
@@ -430,7 +458,8 @@ doesn't find overlay"
   "r" #'bookmark-jump
   "p" project-prefix-map
   "c" #'org-capture
-  "," #'ra/substitute-map)
+  "," #'ra/substitute-map
+  "RET" #'pilish)
 
 ;; C-x keymap
 (ra/keymap-set ctl-x-map
@@ -440,9 +469,10 @@ doesn't find overlay"
   "o" #'ace-window
   "O" #'ra/ace-window-prefix
   "r C-y" #'ra/yank-rectangle-to-string
-  "r C-w" #'ra/kill-new-rectangle-to-string)
+  "r C-w" #'ra/kill-new-rectangle-to-string
+  "C-b" #'ibuffer)
 
-(ra/keymap-set (current-global-map)
+(ra/keymap-set global-map
   "C-h B" #'embark-bindings
 
   "C-<tab>" #'corfu-candidate-overlay-complete-at-point
@@ -454,19 +484,18 @@ doesn't find overlay"
   "M-." #'embark-dwim
   "M-'" #'er/expand-region
   "M-!" #'ra/shell-command
-  "M-;" #'ra/comment-dwim
-  "M-#" #'eat
+  "M-;" #'comment-dwim
+  "M-#" #'ra/ghostel-or-ghostel-project
+
   "M-$" #'ra/eshell-or-project-eshell
   "M-y" #'consult-yank-pop
   "M-m" 'ra/manipulate-map
   "M-o" #'ra/switch-window
   "M-n" #'flymake-goto-next-error
   "M-p" #'flymake-goto-prev-error
-  "M-w" #'ra/kill-ring-save
   "M-N" #'move-text-down
   "M-P" #'move-text-up
   "M-l" #'ra/eglot-map
-  "M-r" #'re-builder
 
   "C-M-1" #'same-window-prefix
   "C-M-2" #'other-window-prefix
@@ -475,6 +504,14 @@ doesn't find overlay"
   "C-M-SPC" #'ra/mark-line
 
   "<remap> <Info-goto-emacs-command-node>" #'describe-face)
+
+(ra/keymap-set (current-global-map)
+  "<Cut>" #'ra/my-kill-line
+  "<Copy>" #'ra/kill-ring-save
+  "<Paste>" #'yank
+  "<find>" #'isearch-forward
+  "<next>" #'forward-page
+  "<prior>" #'backward-page)
 
 ;; remove modal
 ;; (require '+mappings-modal)

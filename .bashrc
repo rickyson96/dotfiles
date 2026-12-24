@@ -1,6 +1,13 @@
+# Kiro CLI pre block. Keep at the top of this file.
+[[ -f "${HOME}/.local/share/kiro-cli/shell/bashrc.pre.bash" ]] && builtin source "${HOME}/.local/share/kiro-cli/shell/bashrc.pre.bash"
+
 #
 # ~/.bashrc
 #
+
+export AWS_VAULT_BACKEND=pass
+export AWS_VAULT_PASS_PREFIX=aws-vault
+export AWS_VAULT_PROMPT=zenity
 
 gpgconf --launch gpg-agent
 
@@ -22,3 +29,6 @@ if [ -n "$GUIX_ENVIRONMENT" ]; then
 fi
 
 if [ -z "$BASH_EXECUTION_STRING" ] && command -v fish 2>/dev/null; then exec fish; fi
+
+# Kiro CLI post block. Keep at the bottom of this file.
+[[ -f "${HOME}/.local/share/kiro-cli/shell/bashrc.post.bash" ]] && builtin source "${HOME}/.local/share/kiro-cli/shell/bashrc.post.bash"

@@ -1,0 +1,27 @@
+#!/bin/env bash
+
+IS_RECORDING=$()
+
+if pgrep -x "wf-recorder"; then
+	FILENAME=$(pgrep -a "wf-recorder" | rev | cut -d' ' -f1 | rev)
+	pkill -INT -x wf-recorder
+	notify-send -h string:wf-recorder:record -t 1000 "Finished Recording"
+	dragon "$FILENAMEv"
+	exit 0
+
+fi
+
+notify-send -h string:wf-recorder:record -t 1000 "Recording in:" "<span color='#90a4f4' font='26px'><i><b>3</b></i></span>"
+
+sleep 1
+
+notify-send -h string:wf-recorder:record -t 1000 "Recording in:" "<span color='#90a4f4' font='26px'><i><b>2</b></i></span>"
+
+sleep 1
+
+notify-send -h string:wf-recorder:record -t 950 "Recording in:" "<span color='#90a4f4' font='26px'><i><b>1</b></i></span>"
+
+sleep 1
+
+dateTime=$(date '+%Y%m%d-%H%M%S')
+wf-recorder --bframes max_b_frames -f "$HOME/Videos/wf-record-$dateTime.mp4"

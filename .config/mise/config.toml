@@ -3,28 +3,29 @@
 "go:github.com/segmentio/chamber/v3" = "latest"
 "go:github.com/shoenig/bcrypt-tool" = "latest"
 node = "24"
+npm = "11"
 "npm:ast-grep" = "latest"
 "npm:faker" = "latest"
-python = "3.12"
+python = "latest"
 usage = "latest"
 uv = "latest"
-"pipx:aider-chat" = { version = "latest", pipx_args = "--python 3.12" }
-"ubi:cli/cli" = { version = "latest", exe = "gh" }
+"github:cli/cli" = { version = "latest", exe = "gh" }
 yq = "latest"
-"go:gitlab.com/shackra/goimapnotify" = "latest"
+"go:gitlab.com/shackra/goimapnotify/cmd/goimapnotify" = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 "npm:bash-language-server" = "latest"
+# default mmdc needs browser, trying out alternatives
+# https://github.com/mermaid-js/mermaid-cli/blob/master/docs/already-installed-chromium.md
 "npm:@mermaid-js/mermaid-cli" = "latest"
 "npm:ts-node" = "latest"
 "npm:eslint_d" = "latest"
 k9s = "latest"
 pnpm = "latest"
-"npm:typescript-language-server" = "latest"
+"npm:typescript-language-server" = { version = "latest", aube_args = "typescript" }
 "go:golang.org/x/tools/gopls" = "latest"
 "go:mvdan.cc/gofumpt" = "latest"
 go = "latest"
-"npm:@anthropic-ai/claude-code" = "latest"
 "npm:@google/gemini-cli" = "latest"
 "go:github.com/google/go-jsonnet/cmd/jsonnet" = "latest"
 "go:github.com/google/go-jsonnet/cmd/jsonnet-lint" = "latest"
@@ -33,21 +34,68 @@ go = "latest"
 "go:github.com/fatih/gomodifytags" = "latest"
 "npm:@tailwindcss/language-server" = "latest"
 deno = "latest"
-yt-dlp = "latest"
-aws-vault = "latest"
+yt-dlp = { version = "latest" }
 "npm:@github/copilot" = "latest"
-wrk = "latest"
+"asdf:ivanvc/asdf-wrk" = "latest"
 "pipx:git-when-merged" = "latest"
 "pipx:keyring" = { version = "latest", uvx_args = "--with keyring-pass,dbus-python"}
 bottom = "latest"
 "npm:madge" = "latest"
 "github:sst/opencode" = "latest"
 "npm:@biomejs/biome" = "latest"
+"go:github.com/docker/docker-language-server/cmd/docker-language-server" = "latest"
+"npm:dockerfile-language-server-nodejs" = "latest"
+"go:github.com/TykTechnologies/tyk-sync" = "latest"
+"pipx:rassumfrassum" = "latest"
+atuin = "latest"
+"github:byteness/aws-vault" = "latest"
+"pipx:iredis" = "latest"
+minikube = "latest"
+gcloud = "latest"
+"github:apigee/apigeecli" = "latest"
+"go:github.com/jmalloc/echo-server/..." = "latest"
+"pipx:rembg" = { version = "latest", extras = "cpu,cli" }
+"github:Satty-org/satty" = "latest"
+"npm:@zed-industries/claude-agent-acp" = "latest"
+"http:prettyping" = { version = "master", url = "https://raw.githubusercontent.com/denilsonsa/prettyping/{{version}}/prettyping" }
+"cargo:trippy" = "latest"
+aube = "latest"
+"npm:jsonlint" = "latest"
+"npm:vscode-json-languageserver" = "latest"
+"github:coolamit/mermaid-cli" = "latest"
+"pipx:pass-git-helper" = "latest"
+protoc = "latest"
+"aqua:electric-saw/kafta" = "latest"
+"npm:vscode-langservers-extracted" = "latest"
+"cargo:jwt-cli" = "latest"
+fnox = "latest"
+task = "latest"
+yamllint = "latest"
+yamlfmt = "latest"
+"npm:@earendil-works/pi-coding-agent" = "1.8.0"
+claude = "latest"
+"pipx:mdellweg/pass_secret_service" = "latest"
+ty = "latest"
+rg = "latest"
+fd = "latest"
+"aqua:AGWA/git-crypt" = "latest"
+
+[tools."github:docker/docker-credential-helpers"]
+version = "latest"
+exe = "docker-credential-pass"
+asset_pattern =	"docker-credential-pass-v{{ version }}.{{ os() }}-{{ arch(x64=\"amd64\") }}"
+rename_exe = "docker-credential-pass"
+
+[env]
+# mise owns updates; CC's own updater writes ~/.local/bin/claude, which shadows the shim
+DISABLE_AUTOUPDATER = "1"
 
 [settings]
 experimental = true
 fetch_remote_versions_timeout = "30s"
 idiomatic_version_file_enable_tools = ["go"]
+env_cache = true
+env_cache_ttl = "1h"
 
-[env]
-MISE_GITHUB_TOKEN = "{{ exec(command='pass github.com/rickyson96^forge | head -n1') }}"
+[settings.npm]
+package_manager = "aube"
